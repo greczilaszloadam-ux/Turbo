@@ -17,6 +17,10 @@ NON_FUEL_PATTERNS = ("adblue", "mosó", "mosas", "mosás", "ablakmos", "folyadé
 FUEL_PRODUCTS = {
     "gázolaj": "diesel",
     "diesel": "diesel",
+    "dízel": "diesel",
+    "esz": "petrol",
+    "eurosuper": "petrol",
+    "super 95": "petrol",
     "benzin": "petrol",
     "lpg": "lpg",
     "autógáz": "lpg",
@@ -34,19 +38,25 @@ def page_lines(pages: list[str]) -> list[tuple[int, str]]:
 
 
 def classify(path: str, text: str) -> str:
+    """Document type from content first, then folder/file name. Synonyms are deliberate:
+    suppliers call the same thing áram / villamos energia, földgáz / vezetékes gáz, etc."""
     t = text.lower()
     p = path.lower()
-    if "üzemanyagkártya" in t or "uzemanyag" in p or "tranzakciós kivonat" in t:
+    has = lambda *ws: any(w in t for w in ws)  # noqa: E731
+    if has("üzemanyagkártya", "tranzakciós kivonat", "flottakártya", "tankolási kivonat", "üzemanyag-kivonat") \
+            or any(w in p for w in ("uzemanyag", "tankolas", "flottakartya")):
         return "fuel_statement"
-    if "villamosenergia" in t or "villamos_energia" in p:
+    if has("villamosenergia", "villamos energia", "áramszámla", "villamosáram") or re.search(r"\báram(díj|számla|fogyaszt)", t) \
+            or any(w in p for w in ("villamos", "/aram", "aramszamla")):
         return "electricity_invoice"
-    if "távhő" in t or "tavho" in p or "hőszolgáltat" in t:
+    if has("távhő", "hőszolgáltat", "fűtésszolgáltat", "távfűtés") or "tavho" in p or "tavfutes" in p:
         return "heat_invoice"
-    if "pb-gáz" in t or "palack" in t or "pb_gaz" in p or "lpg" in p:
+    if has("pb-gáz", "palack", "propán-bután", "propan-butan") or "pb_gaz" in p or "lpg" in p:
         return "lpg_invoice"
-    if "földgáz" in t or "foldgaz" in p:
+    if has("földgáz", "vezetékes gáz", "gázszámla", "gázenergia", "gázszolgáltat") or any(w in p for w in ("foldgaz", "/gaz/", "gazszamla")):
         return "gas_invoice"
-    if "víz" in t and "csatorna" in t or "/viz/" in p:
+    if (("víz" in t and "csatorna" in t) or has("víziközmű", "ivóvíz", "vízmű", "vízszolgáltat")
+            or any(w in p for w in ("/viz/", "/vizmu", "vizmu_", "viziközmu"))):
         return "water_invoice"
     return "other"
 
@@ -98,9 +108,9 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
         src_parts.append(per[2])
     base["issuer"] = lines[3][1] if len(lines) > 3 else None
     title_lines = " ".join(l for _, l in lines[:12]).lower()
-    if "helyesbítő" in title_lines:
+    if re.search(r"helyesbítő|módosító (okirat|számla)|számlát módosító|javító számla", title_lines):
         base["corrective"] = True
-        ref = _find(kv, "Helyesbített számla")
+        ref = _find(kv, "Helyesbített számla", "Módosított számla", "Eredeti számla", "Javított számla")
         if ref:
             base["corrects_invoice"] = ref[1]
     for key, label in (("meter_open", "Nyitó mérőállás"), ("meter_close", "Záró mérőállás")):
@@ -123,7 +133,8 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
                 if m and re.search(r"garanci", l, re.I):
                     base["go_kwh"] = parse_hu_number(m.group(1))
                     break
-        v = _find(kv, "Helyes mennyiség", "Elszámolt fogyasztás", "Elszámolt mennyiség", "Fogyasztás")
+        v = _find(kv, "Helyes mennyiség", "Javított mennyiség", "Elszámolt fogyasztás", "Elszámolt mennyiség",
+                  "Felhasznált mennyiség", "Felhasznált energia", "Mért fogyasztás", "Fogyasztás", "Felhasznált")
         if v:
             page_no = v[0]
             qty, unit = _qty_in_unit(v[1], "kWh"), "kWh"
@@ -131,11 +142,11 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
                 qty, conversion = mwh * 1000, "MWh × 1000"
             src_parts.append(v[2])
     elif doc_type == "gas_invoice":
-        v = _find(kv, "Helyes mennyiség") if base.get("corrective") else None
+        v = _find(kv, "Helyes mennyiség", "Javított mennyiség") if base.get("corrective") else None
         if v is None:
             # any 'Elszámolt …' line carrying an energy unit
             for k, val in kv.items():
-                if k.lower().startswith("elszámolt") and re.search(r"\b(kWh|MJ)\b", val[1]):
+                if k.lower().startswith(("elszámolt", "számlázott", "felhasznált energia")) and re.search(r"\b(kWh|MJ)\b", val[1]):
                     v = val
                     break
         if v:
@@ -151,7 +162,7 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
                     base["billed_unit"] = "MJ"
                     base["billed_qty"] = mj
         if qty is None:
-            m3v = _find(kv, "Elfogyasztott gázmennyiség", "Gázmennyiség")
+            m3v = _find(kv, "Elfogyasztott gázmennyiség", "Gázmennyiség", "Felhasznált gáztérfogat", "Gáztérfogat")
             cv = _find(kv, "Elszámolási hőérték", "Hőérték")
             if m3v and cv:
                 m3 = _qty_in_unit(m3v[1], "m3")
@@ -161,7 +172,7 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
                     base["billed_unit"] = "m3"
                     src_parts += [m3v[2], cv[2]]
     elif doc_type == "heat_invoice":
-        v = _find(kv, "Helyes mennyiség", "Elszámolt hőmennyiség", "Elszámolt energia", "Elszámolt", "Hőmennyiség")
+        v = _find(kv, "Helyes mennyiség", "Javított mennyiség", "Elszámolt hőmennyiség", "Elszámolt energia", "Számlázott energia", "Elszámolt", "Hőmennyiség", "Felhasznált hő")
         if v:
             page_no = v[0]
             src_parts.append(v[2])
@@ -177,7 +188,7 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
             elif mwh is not None:
                 qty, unit, conversion = mwh * 1000, "kWh", "MWh × 1000"
     elif doc_type == "water_invoice":
-        v = _find(kv, "Helyes mennyiség", "Vízfogyasztás", "Fogyasztás")
+        v = _find(kv, "Helyes mennyiség", "Javított mennyiség", "Vízfogyasztás", "Szolgáltatott ivóvíz", "Ivóvíz mennyiség", "Felhasznált víz", "Vízmennyiség", "Fogyasztás")
         if v:
             page_no = v[0]
             qty, unit = _qty_in_unit(v[1], "m3"), "m3"
