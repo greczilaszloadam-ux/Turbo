@@ -1,0 +1,66 @@
+{
+  "_megjegyzes": "A hackaton egységes konvenciója, hogy minden csapat ugyanazzal számoljon. NEM hivatalos nemzeti tényezők; éles használat előtt hiteles forrásból frissítendők.",
+  "tenyezok": {
+    "villamos_halozat": {
+      "egyseg": "kWh",
+      "kgco2e": 0.23,
+      "kwh": 1.0,
+      "scope": 2,
+      "megujulo": false
+    },
+    "foldgaz": {
+      "egyseg": "kWh (égéshő/fűtőérték alapján elszámolt)",
+      "kgco2e": 0.202,
+      "kwh": 1.0,
+      "scope": 1,
+      "megujulo": false
+    },
+    "tavho": {
+      "egyseg": "kWh",
+      "kgco2e": 0.18,
+      "kwh": 1.0,
+      "scope": 2,
+      "megujulo": false
+    },
+    "gazolaj": {
+      "egyseg": "liter",
+      "kgco2e": 2.66,
+      "kwh": 10.0,
+      "scope": 1,
+      "megujulo": false
+    },
+    "benzin": {
+      "egyseg": "liter",
+      "kgco2e": 2.31,
+      "kwh": 9.1,
+      "scope": 1,
+      "megujulo": false
+    },
+    "lpg_l": {
+      "egyseg": "liter",
+      "kgco2e": 1.61,
+      "kwh": 6.9,
+      "scope": 1,
+      "megujulo": false
+    },
+    "lpg_kg": {
+      "egyseg": "kg",
+      "kgco2e": 2.94,
+      "kwh": 12.8,
+      "scope": 1,
+      "megujulo": false
+    },
+    "napelem_sajat": {
+      "egyseg": "kWh",
+      "kgco2e": 0.0,
+      "kwh": 1.0,
+      "scope": null,
+      "megujulo": true
+    }
+  },
+  "atvaltasok": {
+    "MJ_per_kWh": 3.6,
+    "kWh_per_GJ": 277.78,
+    "kg_per_PB_palack_11_5": 11.5
+  }
+}

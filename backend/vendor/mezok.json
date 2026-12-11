@@ -1,0 +1,564 @@
+{
+  "formatum": "MKIK-ESG-2026",
+  "targyev": 2025,
+  "cegek": [
+    {
+      "azonosito": "01",
+      "cegnev": "Kovászos Kenyér Kft.",
+      "rejtett": false
+    },
+    {
+      "azonosito": "02",
+      "cegnev": "Precízfém Kft.",
+      "rejtett": false
+    },
+    {
+      "azonosito": "03",
+      "cegnev": "Tiszaút Trans Kft.",
+      "rejtett": false
+    },
+    {
+      "azonosito": "04",
+      "cegnev": "PapírPont Nyomda Kft.",
+      "rejtett": true
+    }
+  ],
+  "mezok": [
+    {
+      "id": "E01",
+      "megnevezes": "Hálózatból vételezett villamos energia",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E02",
+      "megnevezes": "Saját napelemes termelés, helyben felhasználva",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E03",
+      "megnevezes": "Földgáz",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E04",
+      "megnevezes": "Távhő",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E05",
+      "megnevezes": "Gázolaj",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E06",
+      "megnevezes": "Benzin",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E07",
+      "megnevezes": "LPG / PB-gáz",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E08",
+      "megnevezes": "Teljes energiafelhasználás",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3 · kérdőív K03"
+    },
+    {
+      "id": "E09",
+      "megnevezes": "Ebből megújuló",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E10",
+      "megnevezes": "Ebből nem megújuló",
+      "mertekegyseg": "MWh",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "E11",
+      "megnevezes": "Megújuló energia aránya",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 3,
+      "hivatkozas": "VSME B3 · kérdőív K04"
+    },
+    {
+      "id": "G01",
+      "megnevezes": "Scope 1 kibocsátás",
+      "mertekegyseg": "tCO2e",
+      "tipus": "szam",
+      "tizedes": 2,
+      "suly": 3,
+      "hivatkozas": "VSME B3 · kérdőív K05"
+    },
+    {
+      "id": "G02",
+      "megnevezes": "Scope 2 kibocsátás (helyalapú)",
+      "mertekegyseg": "tCO2e",
+      "tipus": "szam",
+      "tizedes": 2,
+      "suly": 3,
+      "hivatkozas": "VSME B3 · kérdőív K06"
+    },
+    {
+      "id": "G03",
+      "megnevezes": "Scope 1 + 2 összesen",
+      "mertekegyseg": "tCO2e",
+      "tipus": "szam",
+      "tizedes": 2,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "G04",
+      "megnevezes": "ÜHG-intenzitás",
+      "mertekegyseg": "tCO2e / millió Ft árbevétel",
+      "tipus": "szam",
+      "tizedes": 4,
+      "suly": 3,
+      "hivatkozas": "VSME B3"
+    },
+    {
+      "id": "T01",
+      "megnevezes": "Telephely összterülete",
+      "mertekegyseg": "m²",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B5"
+    },
+    {
+      "id": "T02",
+      "megnevezes": "Beépített vagy burkolt terület",
+      "mertekegyseg": "m²",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B5"
+    },
+    {
+      "id": "T03",
+      "megnevezes": "Telephely védett terület közelében (1 km-en belül)",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "VSME B5 · kérdőív K11"
+    },
+    {
+      "id": "V01",
+      "megnevezes": "Vízkivétel",
+      "mertekegyseg": "m³",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B6 · kérdőív K07"
+    },
+    {
+      "id": "H01",
+      "megnevezes": "Keletkezett hulladék összesen",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7 · kérdőív K08"
+    },
+    {
+      "id": "H02",
+      "megnevezes": "Ebből veszélyes",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7 · kérdőív K09"
+    },
+    {
+      "id": "H03",
+      "megnevezes": "Ebből nem veszélyes",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7"
+    },
+    {
+      "id": "H04",
+      "megnevezes": "Újrahasznosításra átadott (R2–R11)",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7"
+    },
+    {
+      "id": "H05",
+      "megnevezes": "Energetikai hasznosításra átadott (R1)",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7"
+    },
+    {
+      "id": "H06",
+      "megnevezes": "Ártalmatlanított (D kódok)",
+      "mertekegyseg": "t",
+      "tipus": "szam",
+      "tizedes": 3,
+      "suly": 1,
+      "hivatkozas": "VSME B7"
+    },
+    {
+      "id": "H07",
+      "megnevezes": "Újrahasznosítási arány",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "kérdőív K10"
+    },
+    {
+      "id": "M01",
+      "megnevezes": "Létszám 2025.12.31-én",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8 · kérdőív K12"
+    },
+    {
+      "id": "M02",
+      "megnevezes": "Ebből férfi",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M03",
+      "megnevezes": "Ebből nő",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M04",
+      "megnevezes": "A nők aránya",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "kérdőív K13"
+    },
+    {
+      "id": "M05",
+      "megnevezes": "Határozatlan idejű szerződéssel",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M06",
+      "megnevezes": "Határozott idejű szerződéssel",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M07",
+      "megnevezes": "Teljes munkaidős",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M08",
+      "megnevezes": "Részmunkaidős",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M09",
+      "megnevezes": "2025-ben kilépők",
+      "mertekegyseg": "fő",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "M10",
+      "megnevezes": "Fluktuáció",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "VSME B8"
+    },
+    {
+      "id": "S01",
+      "megnevezes": "Munkabalesetek száma",
+      "mertekegyseg": "db",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B9 · kérdőív K14"
+    },
+    {
+      "id": "S02",
+      "megnevezes": "Halálos munkabalesetek",
+      "mertekegyseg": "db",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B9 · kérdőív K15"
+    },
+    {
+      "id": "S03",
+      "megnevezes": "Ledolgozott órák",
+      "mertekegyseg": "óra",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B9"
+    },
+    {
+      "id": "S04",
+      "megnevezes": "Baleseti ráta",
+      "mertekegyseg": "eset / 1 000 000 óra",
+      "tipus": "szam",
+      "tizedes": 2,
+      "suly": 1,
+      "hivatkozas": "VSME B9"
+    },
+    {
+      "id": "J01",
+      "megnevezes": "Minden munkavállaló legalább minimálbért kap",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "VSME B10"
+    },
+    {
+      "id": "J02",
+      "megnevezes": "Nemek közötti bérszakadék",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "VSME B10"
+    },
+    {
+      "id": "J03",
+      "megnevezes": "Kollektív szerződés lefedettsége",
+      "mertekegyseg": "%",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "VSME B10 · kérdőív K17"
+    },
+    {
+      "id": "J04",
+      "megnevezes": "Átlagos képzési óra – férfiak",
+      "mertekegyseg": "óra/fő",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "VSME B10"
+    },
+    {
+      "id": "J05",
+      "megnevezes": "Átlagos képzési óra – nők",
+      "mertekegyseg": "óra/fő",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "VSME B10"
+    },
+    {
+      "id": "J06",
+      "megnevezes": "Átlagos képzési óra – összesen",
+      "mertekegyseg": "óra/fő",
+      "tipus": "szam",
+      "tizedes": 1,
+      "suly": 1,
+      "hivatkozas": "kérdőív K18"
+    },
+    {
+      "id": "C01",
+      "megnevezes": "Korrupció/vesztegetés miatti elítélések",
+      "mertekegyseg": "db",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B11"
+    },
+    {
+      "id": "C02",
+      "megnevezes": "Korrupció/vesztegetés miatti bírságok",
+      "mertekegyseg": "Ft",
+      "tipus": "egesz",
+      "tizedes": 0,
+      "suly": 1,
+      "hivatkozas": "VSME B11"
+    },
+    {
+      "id": "P01",
+      "megnevezes": "Írásos környezetvédelmi szabályzat",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "VSME B2 · kérdőív K01"
+    },
+    {
+      "id": "P02",
+      "megnevezes": "ISO 14001 tanúsítás",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "VSME B2 · kérdőív K02"
+    },
+    {
+      "id": "P03",
+      "megnevezes": "Írásos munkavédelmi szabályzat",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "kérdőív K16"
+    },
+    {
+      "id": "P04",
+      "megnevezes": "Etikai kódex / korrupcióellenes szabályzat",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "kérdőív K19"
+    },
+    {
+      "id": "P05",
+      "megnevezes": "Visszaélés-bejelentési rendszer",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "kérdőív K21"
+    },
+    {
+      "id": "P06",
+      "megnevezes": "Beszállítói magatartási kódex",
+      "mertekegyseg": "–",
+      "tipus": "logikai",
+      "tizedes": null,
+      "suly": 1,
+      "hivatkozas": "kérdőív K22"
+    }
+  ],
+  "anomalia_kodok": [
+    {
+      "kod": "HIANYZO_SZAMLA",
+      "jelentes": "Egy időszak számlája hiányzik"
+    },
+    {
+      "kod": "HELYESBITO_SZAMLA",
+      "jelentes": "Helyesbítő számla – nem szabad kétszer beszámítani"
+    },
+    {
+      "kod": "IDOSZAK_ATNYULIK",
+      "jelentes": "A számla időszaka átnyúlik a tárgyéven"
+    },
+    {
+      "kod": "KIUGRO_ERTEK",
+      "jelentes": "Szokatlanul magas vagy alacsony havi érték"
+    },
+    {
+      "kod": "SZKENNELT_DOKUMENTUM",
+      "jelentes": "Csak képként elérhető dokumentum (OCR kell)"
+    },
+    {
+      "kod": "NEM_UZEMANYAG_TETEL",
+      "jelentes": "Nem üzemanyag tétel az üzemanyag-kivonaton"
+    },
+    {
+      "kod": "FLOTTA_VALTOZAS",
+      "jelentes": "Év közben megszűnt vagy új jármű"
+    },
+    {
+      "kod": "MERTEKEGYSEG_MJ",
+      "jelentes": "MJ-ban elszámolt gáz"
+    },
+    {
+      "kod": "MERTEKEGYSEG_GJ",
+      "jelentes": "GJ-ban elszámolt távhő"
+    },
+    {
+      "kod": "MERTEKEGYSEG_TONNA",
+      "jelentes": "Tonnában megadott hulladéktétel"
+    },
+    {
+      "kod": "MERTEKEGYSEG_DARAB_KG",
+      "jelentes": "Darabszámban (palack) számlázott PB-gáz"
+    },
+    {
+      "kod": "MINIMALBER_ALATT",
+      "jelentes": "Munkavállaló alapbére a minimálbér alatt"
+    }
+  ]
+}
