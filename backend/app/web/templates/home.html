@@ -11,8 +11,8 @@
 <div class="grid" style="margin-top:8px"><label>Cégnév (üresen hagyva a cégadatokból veszi)<input type="text" id="name"></label>
 <label>Cégazonosító a gépi formátumhoz<select id="ceg"><option>04</option><option>01</option><option>02</option><option>03</option></select></label></div></details>
 <input type="file" id="pick" webkitdirectory multiple style="display:none">
-{% if workspaces %}<h2>Korábbi cégek</h2><table><tr><th>Cég</th><th>Azonosító</th><th>Létrehozva</th></tr>
-{% for w in workspaces %}<tr><td><a href="/c/{{ w.id }}">{{ w.name }}</a></td><td>{{ w.ceg }}</td><td class="small">{{ w.created }}</td></tr>{% endfor %}</table>{% endif %}
+{% if workspaces %}<h2>Ügyfeleim (tanácsadói nézet)</h2><p class="small muted">Minden feldolgozott cég egy helyen, a legfontosabb számokkal.</p><table><tr><th>Cég</th><th>Azon.</th><th class="num">Scope 1+2 (tCO2e)</th><th class="num">Energia (MWh)</th><th class="num">Megújuló (%)</th><th class="num">Létszám</th><th>Teendő</th><th>Létrehozva</th></tr>
+{% for w in workspaces %}{% set s = w.summary or {} %}<tr><td><a href="/c/{{ w.id }}">{{ w.name }}</a></td><td>{{ w.ceg }}</td><td class="num">{{ fmt('G03', s.G03) if s.G03 else '–' }}</td><td class="num">{{ fmt('E08', s.E08) if s.E08 else '–' }}</td><td class="num">{{ fmt('E11', s.E11) if s.E11 else '–' }}</td><td class="num">{{ s.M01 or '–' }}</td><td class="small">{% if s.questions %}<span class="b missing">{{ s.questions }} kérdés</span>{% elif s %}<span class="b validated">kész</span>{% else %}–{% endif %}{% if s.findings %} <span class="b needs_review">{{ s.findings }} eltérés</span>{% endif %}</td><td class="small">{{ w.created[:16]|replace('T',' ') }}</td></tr>{% endfor %}</table>{% endif %}
 <script>
 const drop=document.getElementById('drop'), status=document.getElementById('status'), pick=document.getElementById('pick');
 function readEntry(entry, path){

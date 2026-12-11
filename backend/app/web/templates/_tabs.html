@@ -1,5 +1,5 @@
 <div class="card" style="display:flex;align-items:center;gap:16px;margin-top:0"><div style="font-size:30px">🏢</div><div><h1 style="margin:0">{{ st.name }}</h1><div class="muted small">Tárgyév: 2025 · gépi azonosító: {{ st.ceg }} · módszertan: {{ res.factors.methodology_code }} · tényezők: {{ res.factors.code }} (nem hivatalos, verseny-konvenció)</div></div></div>
 <nav class="tabs">
-{% for k, label in [("attekintes","🏠 Áttekintés"),("dokumentumok","📄 Dokumentumok"),("kerdesek","💬 Kérdések"),("mutatok","📊 Mutatók"),("elteresek","⚠️ Eltérések"),("jelentesek","📥 Jelentések"),("naplo","🕓 Napló")] %}
+{% for k, label in [("attekintes","🏠 Áttekintés"),("dokumentumok","📄 Dokumentumok"),("kerdesek","💬 Kérdések"),("mutatok","📊 Mutatók"),("elteresek","⚠️ Eltérések"),("javaslatok","💡 Javaslatok"),("jelentesek","📥 Jelentések"),("naplo","🕓 Napló")] %}
 <a href="/c/{{ ws.id }}{{ '' if k=='attekintes' else '/'+k }}" class="{{ 'on' if tab==k else '' }}">{{ label }}{% if k=='kerdesek' and open_q %} <span class="b missing">{{ open_q|length }}</span>{% endif %}{% if k=='elteresek' and res.output.findings %} <span class="b needs_review">{{ res.output.findings|length }}</span>{% endif %}</a>{% endfor %}
 </nav>

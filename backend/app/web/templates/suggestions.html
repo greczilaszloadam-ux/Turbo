@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p class="muted">Fejlesztési ötletek a kiszámított mutatók alapján. Minden javaslat mellett ott van, melyik szám váltotta ki. Ezek általános irányok, nem szakértői tanácsadás; megtakarítást nem becsülünk. Pályázati és támogatási lehetőségekről a területi kereskedelmi és iparkamara tanácsadói adnak naprakész tájékoztatást.</p>
+{% for s in suggestions %}<div class="card"><div class="small muted">{{ s.area }}</div><h3 style="margin:2px 0 6px">💡 {{ s.title }}</h3>
+<div><b>Miért:</b> {{ s.why }}</div><div style="margin-top:4px"><b>Mit tehet:</b> {{ s.action }}</div>
+<div class="small" style="margin-top:6px">{% for f in s.fields %}<a href="/c/{{ ws.id }}/mutato/{{ f }}">{{ f }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div></div>
+{% else %}<div class="note ok">A mutatók alapján most nincs kiemelt fejlesztési javaslat.</div>{% endfor %}
+{% endblock %}

@@ -11,6 +11,8 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from ..suggestions import build as build_suggestions
+
 from ..export.fields import FIELDS, FIELDS_BY_ID, FieldType
 from ..export.mkik import SubmissionError, to_csv, to_json
 from ..llm import provider_info
@@ -235,6 +237,14 @@ def remove_override(wid: str, fid: str):
 def findings(request: Request, wid: str):
     ws = _ws(wid)
     return templates.TemplateResponse(request, "findings.html", _ctx(request, ws, tab="elteresek"))
+
+
+@app.get("/c/{wid}/javaslatok", response_class=HTMLResponse)
+def suggestions_page(request: Request, wid: str):
+    ws = _ws(wid)
+    ctx = _ctx(request, ws, tab="javaslatok")
+    ctx["suggestions"] = build_suggestions(ctx["eff"])
+    return templates.TemplateResponse(request, "suggestions.html", ctx)
 
 
 @app.get("/c/{wid}/jelentesek", response_class=HTMLResponse)

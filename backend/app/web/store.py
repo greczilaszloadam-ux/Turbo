@@ -136,7 +136,21 @@ class Workspace:
             else:
                 res = run_folder(self.docs, self.answers(st))
                 _cache[self.id] = (fp, res)
+                self._save_summary(res)
         return res
+
+    def _save_summary(self, res: PipelineResult) -> None:
+        """Key figures for the multi-client (advisor) list on the home page."""
+        try:
+            r = res.output.results
+            def val(fid):
+                x = r.get(fid)
+                return None if x is None or x.origin == "missing" else str(x.value)
+            summary = {"G03": val("G03"), "E08": val("E08"), "E11": val("E11"), "M01": val("M01"),
+                       "questions": len(res.output.questions), "findings": len(res.output.findings), "at": now()}
+            (self.root / "summary.json").write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+        except Exception:  # summary is cosmetic; never break the pipeline
+            pass
 
     def effective(self, res: PipelineResult) -> dict[str, Result]:
         """Engine results with manual overrides and approvals applied (never mutating the engine output)."""
@@ -171,7 +185,10 @@ def list_workspaces() -> list[dict[str, Any]]:
     for d in sorted(root.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
         f = d / "state.json"
         if f.exists():
-            out.append(json.loads(f.read_text(encoding="utf-8")))
+            st = json.loads(f.read_text(encoding="utf-8"))
+            sf = d / "summary.json"
+            st["summary"] = json.loads(sf.read_text(encoding="utf-8")) if sf.exists() else {}
+            out.append(st)
     return out
 
 
