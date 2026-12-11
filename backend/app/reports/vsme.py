@@ -56,7 +56,7 @@ def build_context(name: str, profile: dict, results: dict[str, Result], findings
     return {
         "name": name, "profile": profile, "sections": SECTIONS, "rows": rows, "findings": findings, "answers": answers,
         "factors": factors, "today": date.today().isoformat(), "questionnaire": questionnaire or [],
-        "pending": [f for f, r in results.items() if r.status not in ("approved",)],
+        "pending": [f for f, r in results.items() if r.status == "needs_review"],
     }
 
 

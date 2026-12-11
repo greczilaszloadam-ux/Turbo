@@ -1,6 +1,5 @@
 {% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
-<p class="muted">Az 54 mutató a VSME alapmodul szerkezetében. Kattintson bármelyik számra: megmutatjuk a képletet, a tényezőket és a forrásdokumentumokat soronként. Csak ember hagyhat jóvá értéket.</p>
-<form method="post" action="/c/{{ ws.id }}/jovahagy-mind" style="margin:8px 0"><button class="btn">Minden ellenőrzött érték jóváhagyása</button> <span class="small muted">A felülvizsgálandó és hiányzó értékeket egyenként kell rendezni.</span></form>
+<p class="muted">Az 54 mutató a VSME alapmodul szerkezetében. Kattintson bármelyik számra: megmutatjuk a képletet, a tényezőket és a forrásdokumentumokat soronként.</p>
 {% for code, title, fids in sections %}{% if fids %}
 <div class="sechead"><span class="code">{{ code }}</span><h2>{{ title }}</h2></div>
 <table><tr><th style="width:6%">Mező</th><th>Mutató</th><th style="width:15%" class="num">Érték</th><th style="width:12%">Egység</th><th style="width:11%">Eredet</th><th style="width:13%">Állapot</th></tr>

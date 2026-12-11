@@ -14,7 +14,7 @@ th { background: #f0f3f6; font-size: 8.5pt; } td.num { text-align: right; white-
 <div class="muted">{{ name }} · Tárgyév: 2025. január 1. – december 31. · Készült: {{ today }}</div>
 
 <div class="box warn"><b>Fontos tudnivalók.</b> A jelentést egy mesterséges intelligenciát is alkalmazó szoftver készítette a cég által feltöltött dokumentumokból és a cégvezető válaszaiból. A számokat determinisztikus számítómotor állította elő; nyelvi modell nem számolt. A jelentés <b>nem szakértői tanácsadás</b>, <b>nem hitelesített és nem független könyvvizsgálói bizonyossággal alátámasztott</b>, és nem állítja, hogy a cég bármely jogszabálynak megfelel. A VSME (Bizottsági ajánlás (EU) 2025/1710) önkéntes szabvány. Az emissziós tényezők a verseny egységes konvenciói, <b>nem hivatalos nemzeti értékek</b>.</div>
-{% if pending %}<div class="box warn">Jóváhagyásra vár: {{ pending|length }} mutató. A nem jóváhagyott értékek tervezetnek tekintendők.</div>{% endif %}
+{% if pending %}<div class="box warn">Felülvizsgálandó: {{ pending|length }} mutató (a rendszer eltérést jelzett).</div>{% endif %}
 
 <h2>B1 – Az összeállítás alapja</h2>
 <table>

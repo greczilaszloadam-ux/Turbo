@@ -45,7 +45,7 @@ def _ctx(request: Request, ws, **kw):
     res = ws.result()
     eff = ws.effective(res)
     open_q = [q for q in res.output.questions]
-    pending = [f.id for f in FIELDS if eff[f.id].status != "approved"]
+    pending = [f.id for f in FIELDS if eff[f.id].status == "needs_review"]
     return {"request": request, "ws": ws, "st": st, "res": res, "eff": eff, "open_q": open_q, "pending": pending, **kw}
 
 
