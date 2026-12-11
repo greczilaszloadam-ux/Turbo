@@ -10,7 +10,7 @@ from .store import DATA_DIR
 
 FILE = DATA_DIR / "settings.json"
 KEYS = {"SCAN_READER": "tesseract", "SCAN_MODEL": "claude-opus-5-5", "ANTHROPIC_API_KEY": "",
-        "SCAN_BASE_URL": "", "SCAN_API_KEY": "", "SCAN_DATA_LOCATION": "third_party"}
+        "SCAN_BASE_URL": "", "SCAN_API_KEY": "", "SCAN_DATA_LOCATION": "auto"}
 
 
 def load() -> dict[str, str]:

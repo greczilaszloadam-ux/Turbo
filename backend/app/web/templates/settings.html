@@ -33,11 +33,12 @@
 {% if masked2 %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs2" value="1" style="width:auto"> A tárolt kulcs törlése</label>{% endif %}
 <label style="margin-top:12px">Hová kerülnek az adatok?</label>
 <select name="SCAN_DATA_LOCATION">
+<option value="auto" {{ 'selected' if s.SCAN_DATA_LOCATION=='auto' }}>Automatikus felismerés a címből{% if s.SCAN_BASE_URL %} (most: {{ {'local':'helyi gép','eu':'EU-s szolgáltató','third_party':'külső szolgáltató'}[detected] }}){% endif %}</option>
 <option value="third_party" {{ 'selected' if s.SCAN_DATA_LOCATION=='third_party' }}>Külső szolgáltatóhoz (pl. OpenAI, Gemini)</option>
 <option value="eu" {{ 'selected' if s.SCAN_DATA_LOCATION=='eu' }}>EU-s szolgáltatóhoz (pl. Mistral, EU-régiós Azure)</option>
 <option value="local" {{ 'selected' if s.SCAN_DATA_LOCATION=='local' }}>Sehová: helyi modell ezen a gépen (pl. Ollama)</option>
 </select>
-<p class="small muted">Ez alapján jelezzük a felület tetején, hogy elhagyja-e adat a gépet.</p>
+<p class="small muted">Automatikus módban a cím alapján döntünk: helyi cím (localhost, 127.0.0.1, belső hálózat) = helyi gép; api.mistral.ai = EU; minden más = külső szolgáltató, mert ott a szigorúbb figyelmeztetés a biztonságos. A modellt nem kérdezzük meg, mert az nem tudja megbízhatóan, hol fut. Ha tudja, hogy a szolgáltatója EU-ban tárolja az adatot (pl. EU-régiós Azure), válassza kézzel.</p>
 </div>
 <p class="small muted" style="margin-top:12px">A kulcsokat csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerülnek. A Microsoft 365 Copilot-előfizetéshez nincs ilyen nyilvános végpont; Microsoft-környezetben az Azure OpenAI használható.</p>
 <div style="margin-top:14px"><button class="btn">Mentés</button></div></form>

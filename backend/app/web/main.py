@@ -18,7 +18,7 @@ from ..suggestions import build as build_suggestions
 
 from ..export.fields import FIELDS, FIELDS_BY_ID, FieldType
 from ..export.mkik import SubmissionError, to_csv, to_json
-from ..llm import provider_info
+from ..llm import detect_location, provider_info
 from ..questionnaire.fill import fill, load_template
 from ..questions import BY_KEY, CATALOGUE, OPTIONAL, parse_answer
 from ..reports.vsme import ORIGIN_HU, SECTIONS, STATUS_HU, build_context, fmt_value, pdf_available, render_html, render_pdf
@@ -407,19 +407,20 @@ def delete_company(wid: str):
 @app.get("/beallitasok", response_class=HTMLResponse)
 def settings_page(request: Request):
     return templates.TemplateResponse(request, "settings.html", {"request": request, "s": user_settings.load(),
-                                      "masked": user_settings.masked_key(), "masked2": user_settings.masked_key("SCAN_API_KEY")})
+                                      "masked": user_settings.masked_key(), "masked2": user_settings.masked_key("SCAN_API_KEY"),
+                                      "detected": detect_location(user_settings.load()["SCAN_BASE_URL"])})
 
 
 @app.post("/beallitasok")
 def settings_save(SCAN_READER: str = Form("tesseract"), SCAN_MODEL: str = Form(""), ANTHROPIC_API_KEY: str = Form(""),
                   torol_kulcs: str = Form(""), SCAN_BASE_URL: str = Form(""), SCAN_API_KEY: str = Form(""),
-                  torol_kulcs2: str = Form(""), SCAN_DATA_LOCATION: str = Form("third_party")):
+                  torol_kulcs2: str = Form(""), SCAN_DATA_LOCATION: str = Form("auto")):
     reader = SCAN_READER if SCAN_READER in ("tesseract", "claude", "openai_compatible") else "tesseract"
     base = SCAN_BASE_URL.strip()
     if base and not re.match(r"^https?://[^\s]+$", base):
         base = ""
     new = {"SCAN_READER": reader, "SCAN_MODEL": SCAN_MODEL.strip()[:120] or ("claude-opus-5-5" if reader == "claude" else ""),
-           "SCAN_BASE_URL": base, "SCAN_DATA_LOCATION": SCAN_DATA_LOCATION if SCAN_DATA_LOCATION in ("local", "eu", "third_party") else "third_party"}
+           "SCAN_BASE_URL": base, "SCAN_DATA_LOCATION": SCAN_DATA_LOCATION if SCAN_DATA_LOCATION in ("auto", "local", "eu", "third_party") else "auto"}
     for field, val, clear in (("ANTHROPIC_API_KEY", ANTHROPIC_API_KEY, torol_kulcs), ("SCAN_API_KEY", SCAN_API_KEY, torol_kulcs2)):
         if clear:
             new[field] = ""

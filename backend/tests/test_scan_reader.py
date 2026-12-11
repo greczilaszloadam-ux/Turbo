@@ -62,3 +62,13 @@ def test_openai_compatible_reader(monkeypatch):
     assert eng == "ai-api" and text == CLAUDE_STYLE
     assert seen["url"] == "http://localhost:11434/v1/chat/completions"
     assert seen["body"]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_data_location_detected_from_url():
+    from app.llm import detect_location
+    assert detect_location("http://localhost:11434/v1") == "local"
+    assert detect_location("http://192.168.1.20:1234/v1") == "local"
+    assert detect_location("https://api.mistral.ai/v1") == "eu"
+    assert detect_location("https://api.openai.com/v1") == "third_party"
+    assert detect_location("https://x.openai.azure.com/openai/v1") == "third_party"
+    assert detect_location("") == "third_party"

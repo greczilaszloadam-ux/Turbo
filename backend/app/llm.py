@@ -26,12 +26,36 @@ def provider_name() -> str:
     return p if p in PROVIDERS else "none"
 
 
+def detect_location(base_url: str) -> str:
+    """Where the data goes, from the endpoint address alone (a model cannot reliably tell
+    where it is hosted). Unknown hosts get the stricter 'third_party' warning."""
+    import ipaddress
+    from urllib.parse import urlparse
+
+    host = (urlparse(base_url).hostname or "").lower()
+    if not host:
+        return "third_party"
+    if host in ("localhost", "host.docker.internal") or host.endswith(".local") or host.endswith(".localhost"):
+        return "local"
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_loopback or ip.is_private:
+            return "local"
+    except ValueError:
+        pass
+    if host == "api.mistral.ai":
+        return "eu"
+    return "third_party"
+
+
 def provider_info() -> dict[str, str]:
     p = provider_name()
     loc = PROVIDERS[p]["location"]
     sr = os.environ.get("SCAN_READER", "").strip().lower()
     if sr == "openai_compatible":
-        loc = os.environ.get("SCAN_DATA_LOCATION", "third_party")
+        loc = os.environ.get("SCAN_DATA_LOCATION", "auto")
+        if loc == "auto":
+            loc = detect_location(os.environ.get("SCAN_BASE_URL", ""))
         notices = {"local": "A szkennelt dokumentumokat egy helyi modell olvassa; az adatok nem hagyják el a gépet.",
                    "eu": "A szkennelt dokumentumok képe EU-s AI-szolgáltatóhoz kerül olvasásra.",
                    "third_party": "FIGYELEM: a szkennelt dokumentumok képe külső AI-szolgáltatóhoz kerül olvasásra (" + os.environ.get("SCAN_BASE_URL", "") + ")."}
