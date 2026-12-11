@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>VSME alapmodul – {{ name }}</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 20mm; @bottom-center { content: "{{ name }} · VSME alapmodul · 2025 · " counter(page) ". oldal"; font-size: 8pt; color: #666; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #1a1a1a; line-height: 1.35; }
+h1 { font-size: 18pt; margin: 0 0 4pt; } h2 { font-size: 12pt; margin: 16pt 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 2pt; }
+.muted { color: #555; } .box { border: 1px solid #d0d7de; background: #f6f8fa; padding: 8pt; margin: 8pt 0; }
+.warn { border-color: #d4a72c; background: #fff8c5; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0; } th, td { border-bottom: 1px solid #e5e5e5; padding: 3pt 4pt; text-align: left; vertical-align: top; }
+th { background: #f0f3f6; font-size: 8.5pt; } td.num { text-align: right; white-space: nowrap; } .small { font-size: 7.5pt; color: #555; }
+.badge { font-size: 7pt; padding: 1pt 3pt; border-radius: 3pt; background: #eee; } .manual { background: #ddf4ff; } .missing { background: #ffebe9; }
+</style></head><body>
+<h1>Fenntarthatósági jelentés – VSME alapmodul</h1>
+<div class="muted">{{ name }} · Tárgyév: 2025. január 1. – december 31. · Készült: {{ today }}</div>
+
+<div class="box warn"><b>Fontos tudnivalók.</b> A jelentést egy mesterséges intelligenciát is alkalmazó szoftver készítette a cég által feltöltött dokumentumokból és a cégvezető válaszaiból. A számokat determinisztikus számítómotor állította elő; nyelvi modell nem számolt. A jelentés <b>nem szakértői tanácsadás</b>, <b>nem hitelesített és nem független könyvvizsgálói bizonyossággal alátámasztott</b>, és nem állítja, hogy a cég bármely jogszabálynak megfelel. A VSME (Bizottsági ajánlás (EU) 2025/1710) önkéntes szabvány. Az emissziós tényezők a verseny egységes konvenciói, <b>nem hivatalos nemzeti értékek</b>.</div>
+{% if pending %}<div class="box warn">Jóváhagyásra vár: {{ pending|length }} mutató. A nem jóváhagyott értékek tervezetnek tekintendők.</div>{% endif %}
+
+<h2>B1 – Az összeállítás alapja</h2>
+<table>
+<tr><th>Választott modul</th><td>Alapmodul (B1–B11)</td></tr>
+<tr><th>Cégnév</th><td>{{ profile.cegnev or name }}</td></tr>
+<tr><th>Jogi forma</th><td>{{ profile.jogi_forma or "—" }}</td></tr>
+<tr><th>Fő tevékenység (TEÁOR)</th><td>{{ profile.fo_tevekenyseg_teaor08 or "—" }}</td></tr>
+<tr><th>Székhely, ország</th><td>{{ profile.szekhely or "—" }}, {{ profile.orszag or "—" }}</td></tr>
+<tr><th>Nettó árbevétel</th><td>{{ (profile.netto_arbevetel_mft|string).replace(".", ",") if profile.netto_arbevetel_mft else "—" }} millió Ft</td></tr>
+<tr><th>Mérlegfőösszeg</th><td>{{ (profile.merlegfoosszeg_mft|string).replace(".", ",") if profile.merlegfoosszeg_mft else "—" }} millió Ft</td></tr>
+<tr><th>Létszám (2025.12.31.)</th><td>{{ rows.M01.value }} fő</td></tr>
+<tr><th>Telephelyek</th><td>{% for t in profile.telephelyek or [] %}{{ t.cim }} ({{ t.tipus }}){% if not loop.last %}; {% endif %}{% endfor %}</td></tr>
+<tr><th>Fenntarthatósági tanúsítványok</th><td>{{ answers.CERTS or ("ISO 14001" if rows.P02.value == "Igen" else "nincs megadva") }}</td></tr>
+</table>
+
+{% for code, title, fids in sections %}
+<h2>{{ code }} – {{ title }}</h2>
+{% if code == "B4" %}
+<p>{% if answers.B4 is sameas true %}A cég jogszabály alapján jelent szennyezőanyag-kibocsátást; az adatokat a hatósági jelentés tartalmazza.{% elif answers.B4 is sameas false %}<span class="badge manual">Kézi adat</span> A céget jogszabály nem kötelezi légszennyezőanyag-kibocsátás jelentésére, ezért a B4 adatpont <b>nem releváns</b>.{% else %}<span class="badge missing">Nincs adat</span> Nem nyilatkoztak arról, hogy jogszabály kötelezi-e a céget szennyezőanyag-kibocsátás jelentésére.{% endif %}</p>
+{% else %}
+{% if code == "B2" and answers.PLANS %}<p><b>Tervezett intézkedések</b> <span class="badge manual">Kézi adat</span>: {{ answers.PLANS }}</p>{% endif %}
+<table><tr><th style="width:8%">Mező</th><th>Mutató</th><th style="width:16%">Érték</th><th style="width:10%">Egység</th><th style="width:15%">Eredet / állapot</th></tr>
+{% for fid in fids %}{% set r = rows[fid] %}
+<tr><td>{{ fid }}</td><td>{{ r.name }}<div class="small">{{ r.formula }}</div></td><td class="num">{{ r.value }}</td><td>{{ r.unit }}</td>
+<td><span class="badge {{ 'manual' if r.origin == 'Kézi adat' else ('missing' if r.origin == 'Hiányzik' else '') }}">{{ r.origin }}</span><br><span class="small">{{ r.status }}</span></td></tr>
+{% endfor %}</table>
+{% if code == "B6" and answers.WSTRESS is sameas false %}<p class="small">A cég nem vízstresszes területen működik (kézi adat), ezért vízfogyasztást nem kell külön közölni.</p>{% endif %}
+{% endif %}
+{% endfor %}
+
+<h2>Észlelt eltérések és buktatók</h2>
+{% if findings %}<table><tr><th style="width:22%">Kód</th><th>Leírás</th></tr>
+{% for f in findings %}<tr><td>{{ f.code }}</td><td>{{ f.message }}</td></tr>{% endfor %}</table>{% else %}<p>Nem észleltünk eltérést.</p>{% endif %}
+
+<h2>Módszertan</h2>
+<p>Számítási szabályok: <b>{{ factors.methodology_code }}</b> (modszertan.md, SHA-256 {{ factors.methodology_sha256[:12] }}…). Emissziós tényezők: <b>{{ factors.code }}</b> (SHA-256 {{ factors.sha256[:12] }}…), hivatalos: {{ "igen" if factors.official else "nem – verseny-konvenció" }}. Scope 2 helyalapú; a zöldáram-szerződés nem csökkenti. Közbenső értéket nem kerekítettünk; a táblázatok a mezőnként előírt tizedesjegyre kerekítenek (fél felfelé).</p>
+<table><tr><th>Tényező</th><th>Egység</th><th>kg CO₂e / egység</th><th>kWh / egység</th><th>Scope</th></tr>
+{% for k, f in factors.factors.items() %}<tr><td>{{ k }}</td><td>{{ f.unit }}</td><td class="num">{{ f.kgco2e }}</td><td class="num">{{ f.kwh }}</td><td>{{ f.scope if f.scope is not none else "—" }}</td></tr>{% endfor %}</table>
+
+<h2>Források</h2>
+<table><tr><th style="width:8%">Mező</th><th>Forrásdokumentumok</th></tr>
+{% for code, title, fids in sections %}{% for fid in fids %}{% if rows[fid].docs %}<tr><td>{{ fid }}</td><td class="small">{{ rows[fid].docs|join(", ") }}</td></tr>{% endif %}{% endfor %}{% endfor %}
+</table>
+<p class="small">„Kézi adat”: a cégvezető válasza a hiánypótló kérdésekre. „Számított”: a feltöltött dokumentumokból kinyert és ellenőrzött adatokból a számítómotor által előállított érték. „Becsült”: mérőállásból pótolt vagy időarányosan megosztott mennyiség (lásd az eltéréseknél).</p>
+</body></html>

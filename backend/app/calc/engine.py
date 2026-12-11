@@ -265,11 +265,13 @@ def run(records: list[Record], profile: dict, answers: dict[str, Any], fs: Facto
 
     # ---- site
     sites = profile.get("telephelyek") or []
+    missing_site: list[str] = []
     t01 = answers.get("T01", sum(int(s.get("osszterulet_m2") or 0) for s in sites) if sites else None)
     t02 = answers.get("T02", sum(int(s.get("burkolt_beepitett_terulet_m2") or 0) for s in sites) if sites else None)
     for fid, v, label in (("T01", t01, "osszterulet_m2"), ("T02", t02, "burkolt_beepitett_terulet_m2")):
         if v is None:
-            put(fid, 0, "hiányzik", origin="missing", status="missing")
+            put(fid, 0, "HIÁNYZIK – kérdés a felhasználónak", origin="missing", status="missing")
+            missing_site.append(fid)
         else:
             put(fid, int(v), f"telephelyek {label} összege", [{"document": "00_cegadatok.json", "source_text": f"{label}"}],
                 origin="manual" if fid in answers else "calculated")
@@ -363,7 +365,7 @@ def run(records: list[Record], profile: dict, answers: dict[str, Any], fs: Facto
     put("J06", avg_t(ye), "év végi állomány átlagos képzési órája")
 
     # ---- manual answers (missing-data dialogue)
-    questions: list[str] = []
+    questions: list[str] = list(missing_site)
     for fid in ("T03", "C01", "C02", "P01", "P02", "P03", "P04", "P05", "P06"):
         if fid in answers:
             v = answers[fid]

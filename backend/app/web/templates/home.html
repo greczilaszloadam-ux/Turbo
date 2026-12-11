@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}
+<h1>Fenntarthatósági jelentés néhány kattintással</h1>
+<p class="muted">Töltse fel a cég 2025-ös számláit és nyilvántartásait. Az eszköz kiolvassa belőlük az adatokat, kiszámolja a VSME alapmodul mutatóit, rákérdez arra, ami a dokumentumokból nem derül ki, és elkészíti a jelentést, a beszállítói kérdőívet és a gépi beadandó fájlt. Minden szám mellett látja, melyik dokumentumból és milyen képlettel jött.</p>
+<div class="card"><h2 style="margin-top:0">Új cég</h2>
+<form method="post" action="/ceg" enctype="multipart/form-data">
+<div class="grid"><label>Cégnév<input type="text" name="name" placeholder="pl. PapírPont Nyomda Kft." required></label>
+<label>Cégazonosító (gépi formátum)<select name="ceg"><option>04</option><option>01</option><option>02</option><option>03</option></select></label></div>
+<div class="drop" style="margin-top:12px" id="drop"><p><b>Húzza ide a fájlokat vagy a teljes mappát ZIP-ben</b></p>
+<p class="small muted">PDF, JPG, PNG, XLS, XLSX, a cégadatok JSON-ja, vagy egy ZIP az egész mappáról · max. 20 MB fájlonként</p>
+<input type="file" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx,.json,.zip"></div>
+<p class="small muted">A fájlok ezen a szerveren maradnak. {{ llm().notice }}</p>
+<button class="btn">Feltöltés és feldolgozás</button></form></div>
+<script>const d=document.getElementById('drop'),i=d.querySelector('input');['dragover','dragenter'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.style.borderColor='#0f6e56'}));d.addEventListener('drop',ev=>{ev.preventDefault();i.files=ev.dataTransfer.files;d.querySelector('b').textContent=i.files.length+' fájl kiválasztva'});</script>
+{% if workspaces %}<h2>Korábbi cégek</h2><table><tr><th>Cég</th><th>Azonosító</th><th>Létrehozva</th></tr>
+{% for w in workspaces %}<tr><td><a href="/c/{{ w.id }}">{{ w.name }}</a></td><td>{{ w.ceg }}</td><td class="small">{{ w.created }}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

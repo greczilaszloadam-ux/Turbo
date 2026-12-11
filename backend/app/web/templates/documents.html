@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p class="muted">Minden feltöltött fájl, a felismert típus és a kiolvasott adatsorok száma. A fájl nevére kattintva megnyílik az eredeti.</p>
+{% for e in st.get('upload_errors', []) %}<div class="note err">{{ e }}</div>{% endfor %}
+<table><tr><th>Fájl</th><th>Típus</th><th>Adatsorok</th><th>Megjegyzés</th></tr>
+{% for d in res.ingested.documents|sort(attribute='path') %}<tr><td><a href="/c/{{ ws.id }}/fajl/{{ d.path }}" target="_blank">{{ d.path }}</a></td>
+<td>{{ DOC_TYPE_HU.get(d.doc_type, d.doc_type) }}{% if d.scanned %} <span class="b needs_review">szkennelt – OCR</span>{% endif %}</td>
+<td class="num">{{ counts.get(d.path, 0) }}</td><td class="small">{% if d.doc_type=='fuel_statement' and d.scanned and d.notes %}Kivonat szerint {{ d.notes[0] }} tranzakció{% else %}{{ d.notes|join('; ') }}{% endif %}</td></tr>{% endfor %}
+</table>
+{% if res.ingested.duplicates %}<h2>Kiszűrt duplikátumok</h2>{% for a,b in res.ingested.duplicates %}<div class="note warn">{{ a }} megegyezik ezzel: {{ b }} – egyszer számoltuk.</div>{% endfor %}{% endif %}
+{% if res.ingested.skipped %}<p class="small muted">Nem feldolgozott fájlok: {{ res.ingested.skipped|join(', ') }} (pl. a szimulált tulajdonosi válaszokat szándékosan nem olvassuk be – azokat a Kérdések fülön kell megadni).</p>{% endif %}
+<h2>További fájlok feltöltése</h2>
+<form method="post" action="/c/{{ ws.id }}/upload" enctype="multipart/form-data"><input type="file" name="files" multiple required> <button class="btn sm">Feltöltés</button></form>
+{% endblock %}

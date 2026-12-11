@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ESG-jelentés asszisztens{% endblock %}</title>
+<style>
+:root{--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--bg:#f6f8fa;--acc:#0f6e56;--warn:#9a6700;--warnbg:#fff8c5;--err:#cf222e;--errbg:#ffebe9;--ok:#1a7f37;--okbg:#dafbe1;--info:#0969da;--infobg:#ddf4ff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:#fff}
+header{border-bottom:1px solid var(--line);padding:10px 24px;display:flex;align-items:center;gap:16px}header a.brand{font-weight:700;color:var(--fg);text-decoration:none}
+.ai{font-size:12px;color:var(--muted);margin-left:auto}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+a{color:var(--info)} h1{font-size:24px;margin:8px 0 4px} h2{font-size:18px;margin:24px 0 8px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 18px;flex-wrap:wrap}
+nav.tabs a{padding:8px 12px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent}nav.tabs a.on{color:var(--fg);border-color:var(--acc);font-weight:600}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;margin:10px 0;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.kpi .v{font-size:24px;font-weight:700}.kpi .l{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid #eaeef2;text-align:left;vertical-align:top}th{background:var(--bg);font-size:13px;font-weight:600}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.b{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;background:#eef1f4;white-space:nowrap}
+.b.calculated{background:#eef1f4}.b.manual{background:var(--infobg);color:var(--info)}.b.missing{background:var(--errbg);color:var(--err)}
+.b.approved{background:var(--okbg);color:var(--ok)}.b.validated{background:#eef1f4}.b.needs_review{background:var(--warnbg);color:var(--warn)}
+.note{padding:10px 14px;border-radius:6px;margin:10px 0}.note.warn{background:var(--warnbg)}.note.err{background:var(--errbg)}.note.info{background:var(--infobg)}.note.ok{background:var(--okbg)}
+.btn{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer;text-decoration:none}
+.btn.sec{background:#fff;color:var(--fg);border:1px solid var(--line)} .btn.sm{padding:4px 10px;font-size:13px}
+input[type=text],input[type=number],textarea,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;width:100%}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;background:var(--bg)}
+.steps{display:flex;gap:10px;flex-wrap:wrap}.step{flex:1;min-width:180px;border:1px solid var(--line);border-radius:8px;padding:12px}.step.done{border-color:var(--ok);background:#f4fbf6}.step .n{font-weight:700;color:var(--acc)}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:13px}
+</style></head><body>
+<header><a class="brand" href="/">ESG-jelentés asszisztens</a><span class="muted small">VSME alapmodul · beszállítói kérdőív</span>
+<span class="ai">🤖 Mesterséges intelligenciát alkalmazó eszköz – a kimenet nem szakértői tanácsadás. · Nyelvi modell: {{ llm().label }}</span></header>
+<main>
+{% if llm().location != 'local' %}<div class="note warn"><b>Adatvédelem:</b> {{ llm().notice }}</div>{% endif %}
+{% block body %}{% endblock %}
+</main></body></html>

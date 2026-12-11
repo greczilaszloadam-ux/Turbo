@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p class="muted">Az 54 mutató a VSME alapmodul szerkezetében. Kattintson bármelyik számra: megmutatjuk a képletet, a tényezőket és a forrásdokumentumokat soronként. Csak ember hagyhat jóvá értéket.</p>
+<form method="post" action="/c/{{ ws.id }}/jovahagy-mind" style="margin:8px 0"><button class="btn">Minden ellenőrzött érték jóváhagyása</button> <span class="small muted">A felülvizsgálandó és hiányzó értékeket egyenként kell rendezni.</span></form>
+{% for code, title, fids in sections %}{% if fids %}
+<h2>{{ code }} – {{ title }}</h2>
+<table><tr><th style="width:6%">Mező</th><th>Mutató</th><th style="width:15%" class="num">Érték</th><th style="width:12%">Egység</th><th style="width:11%">Eredet</th><th style="width:13%">Állapot</th></tr>
+{% for fid in fids %}{% set r = eff[fid] %}<tr><td>{{ fid }}</td><td><a href="/c/{{ ws.id }}/mutato/{{ fid }}">{{ FIELDS_BY_ID[fid].name_hu }}</a></td>
+<td class="num">{% if r.origin=='missing' %}<a href="/c/{{ ws.id }}/kerdesek">hiányzik</a>{% else %}{{ fmt(fid, r.value) }}{% endif %}</td><td>{{ FIELDS_BY_ID[fid].unit }}</td>
+<td><span class="b {{ r.origin }}">{{ ORIGIN_HU[r.origin] }}</span></td><td><span class="b {{ r.status }}">{{ STATUS_HU[r.status] }}</span></td></tr>{% endfor %}
+</table>{% endif %}{% endfor %}
+{% endblock %}

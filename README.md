@@ -1,12 +1,64 @@
-# ESG Intelligence Platform – VSME alapmodul és beszállítói ESG-kérdőív KKV-knak
+# ESG-jelentés asszisztens KKV-knak · ESG Intelligence Platform
 
-Status: Phase 1 (requirements & design). See `docs/`.
+Magyar nyelvű webalkalmazás, amely egy kisvállalkozás számláiból és nyilvántartásaiból félautomatikusan elkészíti a **VSME alapmodul** szerinti jelentést, a **beszállítói ESG-kérdőívet** és az **MKIK-ESG-2026** gépi beadandó fájlt – úgy, hogy minden szám visszavezethető a forrásdokumentumra és a képletre.
 
-Implemented so far: `backend/app/export` – MKIK-ESG-2026 field registry, JSON/CSV serialisation and validation,
-tested against the official `mezok.json` and `ellenorzo.py` (vendored in `backend/vendor/`).
+> Az eszköz mesterséges intelligenciát alkalmaz (OCR, opcionális nyelvi modell). A kimenet nem szakértői tanácsadás, nem hitelesített. A számokat determinisztikus számítómotor állítja elő; nyelvi modell nem számol, és emissziós tényezőt nem talál ki.
+
+## Indítás (egy parancs)
+
+```bash
+docker compose up --build
+# majd: http://localhost:8000
+```
+Helyi nyílt nyelvi modellel (opcionális): `LLM_PROVIDER=ollama LLM_MODEL=llama3.1 docker compose --profile llm up --build`
+
+## Használat
+1. **Új cég** → cégnév, azonosító (04), a cég mappája ZIP-ben (vagy a fájlok egyenként).
+2. **Kérdések** → csak arra kérdez rá, ami a dokumentumokból nem derül ki (szabályzatok, védett terület, korrupciós ügyek…).
+3. **Mutatók** → mind az 54 mutató; kattintásra képlet, tényező, forrásdokumentum oldalszámmal és a kiolvasott szöveggel. Jóváhagyás, indokolt kézi javítás, napló.
+4. **Jelentések** → VSME PDF, kérdőív (PDF/Excel), MKIK JSON/CSV.
+
+Parancssorból is futtatható (pl. a rejtett cégre):
+```bash
+cd backend
+python -m app.cli /ut/a/04_ceg_mappa --ceg 04 --answers valaszok.json --out kimenet.json
+python vendor/ellenorzo.py kimenet.json          # hivatalos formátum-ellenőrző
+```
+`valaszok.json` példa: `{"T03": false, "C01": 0, "C02": 0, "P01": true, "P02": false, "P03": true, "P04": true, "P05": false, "P06": false}`
+
+## Tesztek
+```bash
+cd backend && pip install -r requirements.txt && python -m pytest -q
+```
+A `tests/test_reference_companies.py` a három mintacégre a teljes folyamatot lefuttatja, és a hivatalos `ellenorzo.py` összevetési szabályával ellenőrzi: **54/54 mező és az összes anomáliakód egyezik mindhárom cégnél.** OCR-hez Tesseract + magyar nyelvi csomag kell (`apt install tesseract-ocr tesseract-ocr-hun`), PDF-hez Pango (a Docker-kép tartalmazza).
+
+---
+
+## Architecture (English)
+
+Modular monolith, see `docs/ARCHITECTURE.md`.
 
 ```
-cd backend && python3 -m pytest -q
+backend/app/
+  extract/   rule-based parsers (PyMuPDF text layer, openpyxl), local OCR (Tesseract hun) with
+             quantity × unit price = amount cross-check, provenance on every record
+  calc/      deterministic engine (Decimal, no I/O, no LLM); factors + methodology vendored and SHA-256 pinned
+  export/    MKIK-ESG-2026 field registry (checked against official mezok.json), JSON/CSV, validation
+  questions.py, questionnaire/ (configurable JSON template K01–K22), reports/ (Jinja2 → WeasyPrint PDF)
+  llm.py     optional provider (none | ollama | openai_compatible | anthropic); suggestions only, never calculated
+  web/       FastAPI + server-rendered Hungarian UI, file-based workspace store with append-only audit log
+docs/        requirements, architecture, DB, API, methodology, traceability, test strategy, roadmap, open questions
 ```
 
-Emission factors in `backend/app/calc/data/` are the HackX competition convention, **not official national factors**.
+### Data protection
+- Default `LLM_PROVIDER=none`: nothing leaves the machine (rule parsers + local OCR).
+- With an external provider the UI shows a permanent banner that document text goes to a third party (or EU provider if `LLM_DATA_LOCATION=eu`).
+- LLM output is stored only as a reviewable suggestion; it never enters the calculation.
+- Uploads: extension + magic-byte check, 20 MB limit, ZIP path sanitisation, served only through the app.
+- The simulated owner-answers file (`tulajdonosi_valaszok.md`) is deliberately not read; answers are typed in the dialogue.
+
+### Known MVP limitations (Track A, see `docs/DEVELOPMENT_ROADMAP.md`)
+Single tenant, no login, file-based store instead of PostgreSQL, server-rendered UI instead of Next.js, no bounding boxes (page + source line instead). Emission factors are the competition convention, **not official national factors**.
+
+## Licenc
+MIT – a szerzői jog a Magyar Kereskedelmi és Iparkamaráé (a verseny szabályai szerint).

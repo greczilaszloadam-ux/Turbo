@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p class="muted">A dokumentumokban talált buktatók és gyanús értékek. A kód a gépi beadandó fájl „anomaliak” listájába is bekerül.</p>
+{% for f in res.output.findings %}<div class="card"><b>{{ f.code }}</b><div>{{ f.message }}</div>
+{% if f.documents %}<div class="small">{% for d in f.documents %}<a target="_blank" href="/c/{{ ws.id }}/fajl/{{ d }}">{{ d }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}</div>
+{% else %}<div class="note ok">Nem találtunk eltérést.</div>{% endfor %}
+{% set low = res.ingested.records|selectattr('confidence','lt',0.9)|list %}
+{% if low %}<h2>Bizonytalan OCR-sorok ({{ low|length }})</h2><p class="small muted">Ezeknél a sorban olvasott mennyiség nem egyezett pontosan; a mennyiséget az összeg ÷ egységár adja. Ellenőrizze a szkennelt eredetin.</p>
+<table>{% for r in low %}<tr><td class="small"><a target="_blank" href="/c/{{ ws.id }}/fajl/{{ r.document }}">{{ r.document }}</a></td><td class="small">{{ r.source_text }}</td><td class="num">{{ r.data.quantity }} {{ r.data.unit }}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

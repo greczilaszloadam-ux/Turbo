@@ -1,0 +1,30 @@
+{
+  "code": "MKIK-ESG-KERDOIV-VERSENY",
+  "version": "2026-12",
+  "title": "Beszállítói ESG-kérdőív (a hatósági kérdőívet modellező, egyszerűsített versenyváltozat)",
+  "note": "NEM a hivatalos SZTFH-kérdőív. A sablon cserélhető: töltsön fel saját JSON-sablont ugyanebben a szerkezetben.",
+  "questions": [
+    {"id": "K01", "area": "E", "text": "Rendelkezik-e a vállalkozás írásos környezetvédelmi szabályzattal vagy politikával?", "type": "bool", "source": {"field": "P01"}},
+    {"id": "K02", "area": "E", "text": "Rendelkezik-e tanúsított környezetirányítási rendszerrel (pl. ISO 14001)?", "type": "bool", "source": {"field": "P02"}},
+    {"id": "K03", "area": "E", "text": "Teljes energiafelhasználás a tárgyévben", "type": "number", "unit": "MWh", "decimals": 3, "source": {"field": "E08"}},
+    {"id": "K04", "area": "E", "text": "A megújuló energia aránya a teljes energiafelhasználásban", "type": "number", "unit": "%", "decimals": 1, "source": {"field": "E11"}},
+    {"id": "K05", "area": "E", "text": "Scope 1 üvegházhatásúgáz-kibocsátás", "type": "number", "unit": "tCO2e", "decimals": 2, "source": {"field": "G01"}},
+    {"id": "K06", "area": "E", "text": "Scope 2 (helyalapú) üvegházhatásúgáz-kibocsátás", "type": "number", "unit": "tCO2e", "decimals": 2, "source": {"field": "G02"}},
+    {"id": "K07", "area": "E", "text": "Vízfelhasználás (vízkivétel)", "type": "number", "unit": "m³", "decimals": 0, "source": {"field": "V01"}},
+    {"id": "K08", "area": "E", "text": "Keletkezett hulladék összesen", "type": "number", "unit": "t", "decimals": 3, "source": {"field": "H01"}},
+    {"id": "K09", "area": "E", "text": "Ebből veszélyes hulladék", "type": "number", "unit": "t", "decimals": 3, "source": {"field": "H02"}},
+    {"id": "K10", "area": "E", "text": "Az újrahasznosításra átadott hulladék aránya", "type": "number", "unit": "%", "decimals": 1, "source": {"field": "H07"}},
+    {"id": "K11", "area": "E", "text": "Működik-e telephely védett természeti terület (pl. Natura 2000) közelében (1 km-en belül)?", "type": "bool", "source": {"field": "T03"}},
+    {"id": "K12", "area": "S", "text": "Foglalkoztatottak száma az év végén", "type": "number", "unit": "fő", "decimals": 0, "source": {"field": "M01"}},
+    {"id": "K13", "area": "S", "text": "A nők aránya a foglalkoztatottak között", "type": "number", "unit": "%", "decimals": 1, "source": {"field": "M04"}},
+    {"id": "K14", "area": "S", "text": "Munkabalesetek száma a tárgyévben", "type": "number", "unit": "db", "decimals": 0, "source": {"field": "S01"}},
+    {"id": "K15", "area": "S", "text": "Halálos munkabalesetek száma", "type": "number", "unit": "db", "decimals": 0, "source": {"field": "S02"}},
+    {"id": "K16", "area": "S", "text": "Van-e írásos munkavédelmi szabályzat?", "type": "bool", "source": {"field": "P03"}},
+    {"id": "K17", "area": "S", "text": "Kollektív szerződés hatálya alá tartozó munkavállalók aránya", "type": "number", "unit": "%", "decimals": 1, "source": {"field": "J03"}},
+    {"id": "K18", "area": "S", "text": "Egy főre jutó átlagos képzési óraszám", "type": "number", "unit": "óra/fő", "decimals": 1, "source": {"field": "J06"}},
+    {"id": "K19", "area": "G", "text": "Van-e etikai kódex vagy korrupcióellenes szabályzat?", "type": "bool", "source": {"field": "P04"}},
+    {"id": "K20", "area": "G", "text": "Volt-e korrupció vagy vesztegetés miatti elítélés vagy bírság az elmúlt 3 évben?", "type": "bool", "source": {"any_positive": ["C01", "C02"]}, "caveat": "Az alkalmazás csak a 2025-ös adatot ismeri (C01, C02); a 3 éves időszakot a cégvezetőnek kell megerősítenie."},
+    {"id": "K21", "area": "G", "text": "Működik-e visszaélés-bejelentési rendszer?", "type": "bool", "source": {"field": "P05"}},
+    {"id": "K22", "area": "G", "text": "Van-e beszállítói magatartási kódex?", "type": "bool", "source": {"field": "P06"}}
+  ]
+}

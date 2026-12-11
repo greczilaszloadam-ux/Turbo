@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>Beszállítói ESG-kérdőív – {{ name }}</title>
+<style>
+@page { size: A4; margin: 18mm 16mm; @bottom-center { content: "{{ name }} · Beszállítói ESG-kérdőív · " counter(page) ". oldal"; font-size: 8pt; color: #666; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; } h1 { font-size: 16pt; } table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid #e5e5e5; padding: 4pt; text-align: left; vertical-align: top; } th { background: #f0f3f6; }
+.box { border: 1px solid #d4a72c; background: #fff8c5; padding: 8pt; margin: 8pt 0; } .small { font-size: 7.5pt; color: #555; }
+</style></head><body>
+<h1>Beszállítói ESG-kérdőív</h1>
+<div>{{ name }} · Tárgyév: 2025 · Kitöltve: {{ today }}</div>
+<div class="box">{{ template_title }}. {{ template_note }} A válaszokat mesterséges intelligenciát is alkalmazó szoftver töltötte ki a cég dokumentumaiból és a cégvezető válaszaiból; nem szakértői tanácsadás, nem hitelesített.</div>
+<table><tr><th style="width:6%">#</th><th>Kérdés</th><th style="width:18%">Válasz</th><th style="width:16%">Forrás</th></tr>
+{% for a in questionnaire %}<tr><td>{{ a.id }}</td><td>{{ a.text }}{% if a.caveat %}<div class="small">{{ a.caveat }}</div>{% endif %}</td>
+<td><b>{{ a.answer }}</b> {{ a.unit }}</td><td class="small">{{ {"calculated": "számított", "manual": "kézi adat", "missing": "hiányzik"}[a.origin] }} ({{ a.source_fields|join(", ") }})</td></tr>{% endfor %}
+</table></body></html>

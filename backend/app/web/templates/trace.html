@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p><a href="/c/{{ ws.id }}/mutatok">← Vissza a mutatókhoz</a></p>
+<div class="card"><div class="muted small">{{ fid }} · {{ spec.reference }}</div><h2 style="margin:4px 0">{{ spec.name_hu }}</h2>
+<div style="font-size:28px;font-weight:700">{% if r.origin=='missing' %}hiányzik{% else %}{{ fmt(fid, r.value) }}{% endif %} <span class="small">{{ spec.unit }}</span></div>
+<div class="small muted">Pontos (kerekítetlen) érték: <code>{{ r.value }}</code></div>
+<p><span class="b {{ r.origin }}">{{ ORIGIN_HU[r.origin] }}</span> <span class="b {{ r.status }}">{{ STATUS_HU[r.status] }}</span></p>
+<p><b>Képlet:</b> {{ r.formula }}</p>
+{% if r.factors %}<p><b>Tényezők</b> ({{ res.factors.code }}, SHA-256 {{ res.factors.sha256[:12] }}…, nem hivatalos – verseny-konvenció):</p><ul>{% for f in r.factors %}<li><code>{{ f.key }}</code> {% if f.kgco2e %}{{ f.kgco2e }} kg CO₂e / {{ f.unit }}{% endif %}{% if f.kwh %}{{ f.kwh }} kWh / egység{% endif %}</li>{% endfor %}</ul>{% endif %}
+<p class="small muted">Módszertan: {{ res.factors.methodology_code }} (modszertan.md, SHA-256 {{ res.factors.methodology_sha256[:12] }}…)</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+{% if r.status != 'approved' and r.origin != 'missing' %}<form method="post" action="/c/{{ ws.id }}/mutato/{{ fid }}/jovahagy"><button class="btn">Jóváhagyom</button></form>{% endif %}
+{% if r.origin == 'missing' %}<a class="btn" href="/c/{{ ws.id }}/kerdesek">Válaszolok a kérdésre</a>{% endif %}
+{% if fid in st.overrides %}<form method="post" action="/c/{{ ws.id }}/mutato/{{ fid }}/javitas-torles"><button class="btn sec">Kézi javítás visszavonása</button></form>{% endif %}
+</div></div>
+{% if related %}<h2>Kapcsolódó eltérések</h2>{% for f in related %}<div class="note warn"><b>{{ f.code }}</b> – {{ f.message }}</div>{% endfor %}{% endif %}
+{% if r.inputs %}<h2>Honnan jön ez a szám? ({{ r.inputs|length }} forrássor)</h2>
+<table><tr><th>Forrás</th><th>Oldal</th><th>Kiolvasott szöveg</th><th class="num">Mennyiség</th><th>Kinyerés</th></tr>
+{% for i in r.inputs %}<tr>
+{% if i.field %}<td colspan="5">→ <a href="/c/{{ ws.id }}/mutato/{{ i.field }}">{{ i.field }} – {{ FIELDS_BY_ID[i.field].name_hu }}</a> ({{ fmt(i.field, eff[i.field].value) }} {{ FIELDS_BY_ID[i.field].unit }})</td>
+{% else %}<td class="small">{% if i.document and '/' in i.document and ' + ' not in i.document %}<a target="_blank" href="/c/{{ ws.id }}/fajl/{{ i.document }}{% if i.page %}#page={{ i.page }}{% endif %}">{{ i.document }}</a>{% else %}{{ i.document }}{% endif %}</td>
+<td>{{ i.page or '' }}</td><td class="small">{{ i.source_text }}{% if i.note %}<br><i>{{ i.note }}</i>{% endif %}</td><td class="num">{{ i.quantity }} {{ i.unit }}</td>
+<td class="small">{{ i.extractor }}{% if i.confidence is defined and i.confidence < 0.9 %} <span class="b needs_review">bizonytalan</span>{% endif %}</td>{% endif %}</tr>{% endfor %}</table>{% endif %}
+<h2>Kézi javítás</h2>
+<div class="note warn small">Csak indoklással, a változás a naplóba kerül, és az érték „kézi adat” lesz. (A HackX-beadásnál a rejtett cég kimenetén kézi javítás nem megengedett.)</div>
+<form method="post" action="/c/{{ ws.id }}/mutato/{{ fid }}/javit" class="grid"><label>Új érték<input type="text" name="value" required></label><label>Indoklás<input type="text" name="reason" required></label><div><br><button class="btn sec">Javítás mentése</button></div></form>
+{% if history %}<h2>Előzmények</h2><table>{% for h in history %}<tr><td class="small">{{ h.at }}</td><td>{{ h.action }}</td><td class="small">{{ h }}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

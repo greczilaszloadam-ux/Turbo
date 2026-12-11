@@ -1,0 +1,55 @@
+"""End-to-end through the HTTP API: upload ZIP -> answer -> approve -> export."""
+import io
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    import app.web.store as store
+
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    from app.web.main import app
+
+    return TestClient(app)
+
+
+def _zip(folder: Path) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for p in folder.rglob("*"):
+            if p.is_file():
+                z.write(p, f"{folder.name}/{p.relative_to(folder)}")
+    return buf.getvalue()
+
+
+def test_full_flow_company_01(client):
+    data = _zip(FIX / "mintacegek" / "01_Kovaszos_Kenyer_Kft")
+    r = client.post("/ceg", data={"name": "Kovászos", "ceg": "01"}, files=[("files", ("c.zip", data, "application/zip"))], follow_redirects=False)
+    assert r.status_code == 303
+    wid = r.headers["location"].rsplit("/", 1)[1]
+    for page in ("", "/dokumentumok", "/kerdesek", "/mutatok", "/mutato/G02", "/elteresek", "/jelentesek", "/naplo"):
+        assert client.get(f"/c/{wid}{page}").status_code == 200
+    ans = json.loads((FIX / "answers" / "01.json").read_text())
+    form = {k: ("igen" if v is True else "nem" if v is False else str(v)) for k, v in ans.items()}
+    assert client.post(f"/c/{wid}/kerdesek", data=form, follow_redirects=False).status_code == 303
+    client.post(f"/c/{wid}/jovahagy-mind")
+    out = client.get(f"/c/{wid}/export/mkik.json").json()
+    ref = json.loads(next((FIX / "fejlesztesi_referencia").glob("01_*.json")).read_text())
+    assert out["ertekek"]["E01"] == pytest.approx(ref["ertekek"]["E01"], abs=0.0005)
+    assert sorted(out["anomaliak"]) == sorted(ref["anomaliak"])
+    assert client.get(f"/c/{wid}/export/vsme.pdf").content[:4] == b"%PDF"
+
+
+def test_rejects_fake_pdf_and_unknown_workspace(client):
+    r = client.post("/ceg", data={"name": "X", "ceg": "04"}, files=[("files", ("a.pdf", b"not a pdf", "application/pdf"))], follow_redirects=False)
+    wid = r.headers["location"].rsplit("/", 1)[1]
+    assert client.get(f"/c/{wid}/fajl/a.pdf").status_code == 404
+    assert client.get("/c/000000000000").status_code == 404
+    assert client.get(f"/c/{wid}/fajl/../../state.json").status_code == 404

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+{% if open_q %}<div class="note err">{{ open_q|length }} kérdés megválaszolatlan ({{ open_q|join(', ') }}). A jelentés ezeket „nem áll rendelkezésre” jelöléssel tartalmazza. <a href="/c/{{ ws.id }}/kerdesek">Válaszolok →</a></div>{% endif %}
+{% if pending %}<div class="note warn">{{ pending|length }} mutató még nincs jóváhagyva – a jelentés ezt jelzi. <a href="/c/{{ ws.id }}/mutatok">Jóváhagyás →</a></div>{% endif %}
+{% if st.overrides %}<div class="note warn">Kézi javítás van ezekben a mezőkben: {{ st.overrides.keys()|join(', ') }}.</div>{% endif %}
+<div class="grid">
+<div class="card"><h2 style="margin-top:0">VSME alapmodul jelentés</h2><p class="small muted">Magyar nyelvű PDF, B1–B11, módszertan és források mellékletben.</p><a class="btn" href="/c/{{ ws.id }}/export/vsme.pdf">PDF letöltése</a></div>
+<div class="card"><h2 style="margin-top:0">Beszállítói ESG-kérdőív</h2><p class="small muted">Kitöltött K01–K22 (konfigurálható sablon).</p><a class="btn" href="/c/{{ ws.id }}/export/kerdoiv.pdf">PDF</a> <a class="btn sec" href="/c/{{ ws.id }}/export/kerdoiv.xlsx">Excel</a></div>
+<div class="card"><h2 style="margin-top:0">Gépi beadandó (MKIK-ESG-2026)</h2><p class="small muted">54 mező, anomáliakódok, források. A hivatalos ellenőrző szabálya szerint validálva.</p><a class="btn" href="/c/{{ ws.id }}/export/mkik.json">JSON</a> <a class="btn sec" href="/c/{{ ws.id }}/export/mkik.csv">CSV</a></div>
+</div>
+<h2>A kérdőív előnézete</h2>
+<table><tr><th>#</th><th>Kérdés</th><th>Válasz</th><th>Forrás</th></tr>
+{% for a in questionnaire %}<tr><td>{{ a.id }}</td><td>{{ a.text }}{% if a.caveat %}<div class="small muted">{{ a.caveat }}</div>{% endif %}</td><td><b>{{ a.answer }}</b> {{ a.unit }}</td><td><span class="b {{ a.origin }}">{{ ORIGIN_HU[a.origin] }}</span> <span class="small">{{ a.source_fields|join(', ') }}</span></td></tr>{% endfor %}</table>
+{% endblock %}

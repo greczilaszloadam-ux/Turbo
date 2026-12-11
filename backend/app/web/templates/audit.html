@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+<p class="muted">Minden változás (feltöltés, válasz, javítás, jóváhagyás, export) időrendben. A napló csak bővülhet.</p>
+<table><tr><th>Időpont</th><th>Ki</th><th>Művelet</th><th>Részletek</th></tr>
+{% for a in st.audit|reverse %}<tr><td class="small">{{ a.at }}</td><td>{{ a.actor }}</td><td>{{ a.action }}</td><td class="small">{% for k,v in a.items() if k not in ('at','actor','action') %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
+{% endblock %}

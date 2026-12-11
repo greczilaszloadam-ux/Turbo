@@ -57,6 +57,8 @@ def ingest_folder(root: Path) -> Ingested:
                     info, recs = _ocr_doc(path, rel, pages_from_pdf=True)
                 else:
                     info, recs = parse_pdf_or_text(rel, pages)
+                    if info.doc_type == "other" or any(r.get("quantity") is None for r in recs if r.kind.endswith("invoice")):
+                        _llm_suggest(info, "\n".join(pages))
             elif ext in IMAGE_EXT:
                 info, recs = _ocr_doc(path, rel)
                 if info.doc_type == "fuel_statement":
@@ -69,6 +71,22 @@ def ingest_folder(root: Path) -> Ingested:
         out.documents.append(info)
         out.records.extend(recs)
     return out
+
+
+def _llm_suggest(info: DocumentInfo, text: str) -> None:
+    """Optional AI reading of a document the rules could not parse. Stored as a suggestion only:
+    it never enters the calculation until a human re-enters/approves it."""
+    from ..llm import extract_json, provider_info
+
+    try:
+        sug = extract_json(text)
+    except Exception as e:  # provider down etc. – visible, not fatal
+        info.notes.append(f"AI-olvasás sikertelen: {type(e).__name__}")
+        return
+    if sug:
+        info.notes.append("AI-javaslat (" + provider_info()["name"] + ", felülvizsgálandó, a számításba nem kerül be): " + json.dumps(sug, ensure_ascii=False))
+    else:
+        info.notes.append("A szabályalapú kinyerés nem ismerte fel – kézi ellenőrzés szükséges (nyelvi modell kikapcsolva).")
 
 
 def _ocr_doc(path: Path, rel: str, pages_from_pdf: bool = False) -> tuple[DocumentInfo, list[Record]]:

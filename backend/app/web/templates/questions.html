@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+{% if hiba %}<div class="note err">{{ hiba }}</div>{% endif %}
+<p class="muted">Ezekre a kérdésekre a dokumentumokból nem lehet választ adni. Csak azt kérdezzük, ami a jelentéshez kell, és amit már megadott, azt nem kérdezzük újra – de bármikor módosíthatja. A válaszok „kézi adatként” jelennek meg a jelentésben.</p>
+<form method="post">
+{% set ns = namespace(sec='') %}
+{% for q in qs %}{% if q.section != ns.sec %}{% set ns.sec = q.section %}<h2>{{ q.section }}</h2>{% endif %}
+{% set cur = st.answers.get(q.key) %}
+<div class="card"><div><b>{{ q.text }}</b> {% if q.key in open_q %}<span class="b missing">válasz szükséges</span>{% elif cur %}<span class="b manual">megválaszolva {{ cur.at[:16].replace('T',' ') }}</span>{% endif %}</div>
+{% if q.help %}<div class="small muted">{{ q.help }}</div>{% endif %}
+<div style="margin-top:8px">
+{% if q.answer_type == 'bool' %}
+<label><input type="radio" name="{{ q.key }}" value="igen" {{ 'checked' if cur and cur.value is sameas true }}> Igen</label> &nbsp;
+<label><input type="radio" name="{{ q.key }}" value="nem" {{ 'checked' if cur and cur.value is sameas false }}> Nem</label>
+{% elif q.answer_type == 'text' %}<textarea name="{{ q.key }}" rows="2">{{ cur.value if cur else '' }}</textarea>
+{% else %}<input type="text" inputmode="numeric" name="{{ q.key }}" value="{{ cur.value if cur else '' }}" style="max-width:220px"> {{ 'Ft' if q.answer_type=='money' else '' }}{% endif %}
+</div></div>{% endfor %}
+<button class="btn">Válaszok mentése és újraszámolás</button></form>
+{% endblock %}

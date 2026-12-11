@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
+{% set e = eff %}
+<div class="steps">
+<div class="step done"><div class="n">1. Dokumentumok</div>{{ res.ingested.documents|length }} fájl feldolgozva, {{ res.ingested.records|length }} adatsor kiolvasva.</div>
+<div class="step {{ 'done' if not open_q else '' }}"><div class="n">2. Kérdések</div>{% if open_q %}{{ open_q|length }} kérdés vár válaszra. <a href="/c/{{ ws.id }}/kerdesek">Megválaszolom →</a>{% else %}Minden szükséges adat megvan.{% endif %}</div>
+<div class="step {{ 'done' if not pending else '' }}"><div class="n">3. Jóváhagyás</div>{% if pending %}{{ 54 - pending|length }} / 54 mutató jóváhagyva. <a href="/c/{{ ws.id }}/mutatok">Átnézem →</a>{% else %}Mind az 54 mutató jóváhagyva.{% endif %}</div>
+<div class="step"><div class="n">4. Jelentések</div><a href="/c/{{ ws.id }}/jelentesek">PDF-jelentés, kérdőív, gépi fájl →</a></div>
+</div>
+<h2>A legfontosabb számok</h2>
+<div class="grid">
+{% for fid, label in [("E08","Teljes energiafelhasználás"),("G03","Scope 1 + 2 kibocsátás"),("E11","Megújuló energia aránya"),("V01","Vízkivétel"),("H01","Keletkezett hulladék"),("M01","Létszám az év végén")] %}
+<a class="card kpi" style="text-decoration:none;color:inherit" href="/c/{{ ws.id }}/mutato/{{ fid }}"><div class="v">{% if e[fid].origin=="missing" %}hiányzik{% else %}{{ fmt(fid, e[fid].value) }}{% endif %} <span class="small">{{ FIELDS_BY_ID[fid].unit }}</span></div><div class="l">{{ label }} · <span class="b {{ e[fid].status }}">{{ STATUS_HU[e[fid].status] }}</span></div></a>
+{% endfor %}</div>
+{% if res.output.findings %}<h2>Amire figyelni kell</h2>{% for f in res.output.findings[:6] %}<div class="note warn"><b>{{ f.code }}</b> – {{ f.message }}</div>{% endfor %}
+{% if res.output.findings|length > 6 %}<a href="/c/{{ ws.id }}/elteresek">Összes eltérés ({{ res.output.findings|length }}) →</a>{% endif %}{% endif %}
+{% endblock %}
