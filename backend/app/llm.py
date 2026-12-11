@@ -63,15 +63,15 @@ def provider_info() -> dict[str, str]:
         loc = os.environ.get("SCAN_DATA_LOCATION", "auto")
         if loc == "auto":
             loc = detect_location(os.environ.get("SCAN_BASE_URL", ""))
-        notices = {"local": "A szkennelt dokumentumokat egy helyi modell olvassa; az adatok nem hagyják el a gépet.",
-                   "eu": "A szkennelt dokumentumok képe EU-s AI-szolgáltatóhoz kerül olvasásra.",
-                   "third_party": "FIGYELEM: a szkennelt dokumentumok képe külső AI-szolgáltatóhoz kerül olvasásra (" + os.environ.get("SCAN_BASE_URL", "") + ")."}
-        return {"name": "ai-scan", "label": "AI-szolgáltató olvassa a szkennelt dokumentumokat (" + os.environ.get("SCAN_MODEL", "") + ")",
+        notices = {"local": "A szkennelt dokumentumokat a helyi OCR olvassa, egy helyi modell rendezi; az adatok nem hagyják el a gépet.",
+                   "eu": "A szkennelt dokumentumok OCR-szövege EU-s AI-szolgáltatóhoz kerül rendezésre (a kép nem).",
+                   "third_party": "FIGYELEM: a szkennelt dokumentumok OCR-szövege külső AI-szolgáltatóhoz kerül rendezésre (" + os.environ.get("SCAN_BASE_URL", "") + ")."}
+        return {"name": "ai-scan", "label": "Helyi OCR olvas, AI rendezi a sorokat (" + os.environ.get("SCAN_MODEL", "") + ")",
                 "location": loc if loc in notices else "third_party", "notice": notices.get(loc, notices["third_party"]),
                 "model": os.environ.get("SCAN_MODEL", "")}
     if sr == "claude":
-        return {"name": "claude-scan", "label": "Claude olvassa a szkennelt dokumentumokat (Anthropic API)", "location": "third_party",
-                "notice": "FIGYELEM: a szkennelt dokumentumok képe az Anthropic (Claude) szolgáltatóhoz kerül olvasásra.",
+        return {"name": "claude-scan", "label": "Helyi OCR olvas, Claude rendezi a sorokat (Anthropic API)", "location": "third_party",
+                "notice": "FIGYELEM: a szkennelt dokumentumok OCR-szövege az Anthropic (Claude) szolgáltatóhoz kerül rendezésre (a kép nem).",
                 "model": os.environ.get("SCAN_MODEL", "claude-opus-5-5")}
     return {"name": p, "label": PROVIDERS[p]["label"], "location": loc, "notice": LOCATION_HU.get(loc, LOCATION_HU["third_party"]),
             "model": os.environ.get("LLM_MODEL", "")}

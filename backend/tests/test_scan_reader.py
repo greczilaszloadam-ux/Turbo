@@ -1,4 +1,4 @@
-"""Optional Claude scan reader: transcription only; rows still cross-checked; Tesseract fallback."""
+"""Optional AI arranger: Tesseract reads, the AI only arranges the OCR rows (grounded in OCR numbers); rows still cross-checked; fallback to plain OCR."""
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,23 +13,42 @@ def test_default_is_local_tesseract(monkeypatch):
     assert ocr.read_image(Path("x.png")) == ("TESS", "tesseract")
 
 
-def test_claude_used_when_configured(monkeypatch):
+# Tesseract output for one row: split columns, thousands space, unit read as '1'
+OCR_RAW = ("Tranzakciók száma: 1\nMNT-101 Gázolaj\n2025.01.01. Cegléd, Pesti út\n43,47 1 621,48 27 016\n"
+           "Kivonat végösszege: 27 016 Ft")
+
+
+def test_ai_only_arranges_ocr_text(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
-    monkeypatch.setattr(ocr, "claude_transcribe", lambda p: CLAUDE_STYLE)
+    monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
+    seen = {}
+    def arrange(text):
+        seen["text"] = text
+        return CLAUDE_STYLE
+    monkeypatch.setattr(ocr, "claude_arrange", arrange)
     text, eng = ocr.read_image(Path("x.png"))
-    assert eng == "claude"
+    assert seen["text"] == OCR_RAW  # the AI got the OCR text, not the image
+    assert eng == "tesseract + claude rendezés" and "Tranzakciók száma" in text
     (r,) = ocr.parse_scanned_fuel_text("k.pdf", text, 1)[0]
     assert r.data["quantity"] == Decimal("43.47") and r.data["plate"] == "MNT-101" and r.status == "extracted"
 
 
-def test_claude_failure_falls_back(monkeypatch):
+def test_ai_cannot_invent_numbers(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
-    def boom(p):
+    monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
+    monkeypatch.setattr(ocr, "claude_arrange", lambda t: CLAUDE_STYLE.replace("43,47", "53,47"))
+    text, eng = ocr.read_image(Path("x.png"))
+    assert text == OCR_RAW and "nem talált" in eng
+
+
+def test_ai_failure_falls_back(monkeypatch):
+    monkeypatch.setenv("SCAN_READER", "claude")
+    def boom(t):
         raise ConnectionError("offline")
-    monkeypatch.setattr(ocr, "claude_transcribe", boom)
+    monkeypatch.setattr(ocr, "claude_arrange", boom)
     monkeypatch.setattr(ocr, "ocr_image", lambda p: "TESS")
     text, eng = ocr.read_image(Path("x.png"))
-    assert text == "TESS" and eng.startswith("tesseract")
+    assert text == "TESS" and eng.startswith("tesseract (claude hiba")
 
 
 def test_banner_warns_when_claude_reads_scans(monkeypatch):
@@ -38,11 +57,12 @@ def test_banner_warns_when_claude_reads_scans(monkeypatch):
     assert provider_info()["location"] == "third_party"
 
 
-def test_openai_compatible_reader(monkeypatch):
+def test_openai_compatible_arranger_sends_text_only(monkeypatch):
     import io, json
     monkeypatch.setenv("SCAN_READER", "openai_compatible")
     monkeypatch.setenv("SCAN_BASE_URL", "http://localhost:11434/v1")
-    monkeypatch.setenv("SCAN_MODEL", "llama3.2-vision")
+    monkeypatch.setenv("SCAN_MODEL", "llama3.1")
+    monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
     seen = {}
     class Resp(io.BytesIO):
         def __enter__(self): return self
@@ -53,15 +73,11 @@ def test_openai_compatible_reader(monkeypatch):
         return Resp(json.dumps({"choices": [{"message": {"content": CLAUDE_STYLE}}]}).encode())
     import urllib.request
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    p = Path(__file__).parent / "fixtures" / "_tiny.png"
-    p.write_bytes(b"\x89PNG\r\n\x1a\nfake")
-    try:
-        text, eng = ocr.read_image(p)
-    finally:
-        p.unlink()
-    assert eng == "ai-api" and text == CLAUDE_STYLE
+    text, eng = ocr.read_image(Path("x.png"))
+    assert eng == "tesseract + ai-api rendezés" and CLAUDE_STYLE in text
     assert seen["url"] == "http://localhost:11434/v1/chat/completions"
-    assert seen["body"]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    sent = json.dumps(seen["body"])
+    assert "image_url" not in sent and "base64" not in sent and "43,47 1 621,48" in sent
 
 
 def test_data_location_detected_from_url():
