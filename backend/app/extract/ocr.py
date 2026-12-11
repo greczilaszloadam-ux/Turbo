@@ -53,7 +53,34 @@ def scan_reader() -> str:
     import os
 
     v = os.environ.get("SCAN_READER", "tesseract").strip().lower()
-    return v if v in ("tesseract", "claude") else "tesseract"
+    return v if v in ("tesseract", "claude", "openai_compatible") else "tesseract"
+
+
+def openai_compatible_transcribe(path: Path) -> str:
+    """Any OpenAI-compatible chat/completions endpoint with vision (OpenAI, Azure OpenAI v1,
+    Mistral, Google Gemini's compatible endpoint, local Ollama / LM Studio …)."""
+    import base64
+    import json
+    import os
+    import urllib.request
+
+    base = os.environ["SCAN_BASE_URL"].rstrip("/")
+    media = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    url_img = f"data:{media};base64," + base64.standard_b64encode(path.read_bytes()).decode()
+    body = {"model": os.environ.get("SCAN_MODEL", ""), "messages": [{"role": "user", "content": [
+        {"type": "text", "text": SCAN_PROMPT}, {"type": "image_url", "image_url": {"url": url_img}}]}]}
+    headers = {"Content-Type": "application/json"}
+    key = os.environ.get("SCAN_API_KEY", "")
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+        headers["api-key"] = key  # Azure OpenAI accepts this header
+    req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(), headers=headers)
+    with urllib.request.urlopen(req, timeout=180) as r:  # noqa: S310 - URL from the user's own settings
+        raw = json.loads(r.read())
+    content = raw["choices"][0]["message"]["content"]
+    if isinstance(content, list):
+        content = "".join(c.get("text", "") for c in content if isinstance(c, dict))
+    return content or ""
 
 
 def claude_transcribe(path: Path) -> str:
@@ -84,11 +111,16 @@ def claude_transcribe(path: Path) -> str:
 
 def read_image(path: Path) -> tuple[str, str]:
     """Returns (text, engine). Claude when configured; on any failure falls back to local Tesseract."""
-    if scan_reader() == "claude":
+    reader = scan_reader()
+    if reader != "tesseract":
+        fn, label = (claude_transcribe, "claude") if reader == "claude" else (openai_compatible_transcribe, "ai-api")
         try:
-            return claude_transcribe(path), "claude"
+            text = fn(path)
+            if text.strip():
+                return text, label
         except Exception as e:  # network, key, refusal: never lose the document
-            return ocr_image(path), f"tesseract (Claude hiba: {type(e).__name__})"
+            return ocr_image(path), f"tesseract ({label} hiba: {type(e).__name__})"
+        return ocr_image(path), f"tesseract ({label}: üres válasz)"
     return ocr_image(path), "tesseract"
 
 

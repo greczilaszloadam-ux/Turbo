@@ -36,3 +36,29 @@ def test_banner_warns_when_claude_reads_scans(monkeypatch):
     from app.llm import provider_info
     monkeypatch.setenv("SCAN_READER", "claude")
     assert provider_info()["location"] == "third_party"
+
+
+def test_openai_compatible_reader(monkeypatch):
+    import io, json
+    monkeypatch.setenv("SCAN_READER", "openai_compatible")
+    monkeypatch.setenv("SCAN_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("SCAN_MODEL", "llama3.2-vision")
+    seen = {}
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    def fake_urlopen(req, timeout=0):
+        seen["url"] = req.full_url
+        seen["body"] = json.loads(req.data)
+        return Resp(json.dumps({"choices": [{"message": {"content": CLAUDE_STYLE}}]}).encode())
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    p = Path(__file__).parent / "fixtures" / "_tiny.png"
+    p.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+    try:
+        text, eng = ocr.read_image(p)
+    finally:
+        p.unlink()
+    assert eng == "ai-api" and text == CLAUDE_STYLE
+    assert seen["url"] == "http://localhost:11434/v1/chat/completions"
+    assert seen["body"]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")

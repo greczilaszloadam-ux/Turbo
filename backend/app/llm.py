@@ -29,7 +29,16 @@ def provider_name() -> str:
 def provider_info() -> dict[str, str]:
     p = provider_name()
     loc = PROVIDERS[p]["location"]
-    if os.environ.get("SCAN_READER", "").strip().lower() == "claude":
+    sr = os.environ.get("SCAN_READER", "").strip().lower()
+    if sr == "openai_compatible":
+        loc = os.environ.get("SCAN_DATA_LOCATION", "third_party")
+        notices = {"local": "A szkennelt dokumentumokat egy helyi modell olvassa; az adatok nem hagyják el a gépet.",
+                   "eu": "A szkennelt dokumentumok képe EU-s AI-szolgáltatóhoz kerül olvasásra.",
+                   "third_party": "FIGYELEM: a szkennelt dokumentumok képe külső AI-szolgáltatóhoz kerül olvasásra (" + os.environ.get("SCAN_BASE_URL", "") + ")."}
+        return {"name": "ai-scan", "label": "AI-szolgáltató olvassa a szkennelt dokumentumokat (" + os.environ.get("SCAN_MODEL", "") + ")",
+                "location": loc if loc in notices else "third_party", "notice": notices.get(loc, notices["third_party"]),
+                "model": os.environ.get("SCAN_MODEL", "")}
+    if sr == "claude":
         return {"name": "claude-scan", "label": "Claude olvassa a szkennelt dokumentumokat (Anthropic API)", "location": "third_party",
                 "notice": "FIGYELEM: a szkennelt dokumentumok képe az Anthropic (Claude) szolgáltatóhoz kerül olvasásra.",
                 "model": os.environ.get("SCAN_MODEL", "claude-opus-5-5")}

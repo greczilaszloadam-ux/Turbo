@@ -9,7 +9,8 @@ from typing import Any
 from .store import DATA_DIR
 
 FILE = DATA_DIR / "settings.json"
-KEYS = {"SCAN_READER": "tesseract", "SCAN_MODEL": "claude-opus-5-5", "ANTHROPIC_API_KEY": ""}
+KEYS = {"SCAN_READER": "tesseract", "SCAN_MODEL": "claude-opus-5-5", "ANTHROPIC_API_KEY": "",
+        "SCAN_BASE_URL": "", "SCAN_API_KEY": "", "SCAN_DATA_LOCATION": "third_party"}
 
 
 def load() -> dict[str, str]:
@@ -40,6 +41,6 @@ def apply(values: dict[str, str] | None = None) -> None:
             os.environ.pop(k, None)
 
 
-def masked_key() -> str:
-    k = load()["ANTHROPIC_API_KEY"]
+def masked_key(name: str = "ANTHROPIC_API_KEY") -> str:
+    k = load()[name]
     return ("••••••••" + k[-4:]) if len(k) > 8 else ("beállítva" if k else "")

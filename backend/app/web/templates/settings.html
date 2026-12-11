@@ -6,20 +6,48 @@
 <p class="small muted">Ezen a gépen, ebben a böngészőben jegyezzük meg.</p></div>
 <form method="post" action="/beallitasok" class="card"><h2 style="margin-top:0">Szkennelt dokumentumok olvasása</h2>
 <label>Olvasó</label>
-<select name="SCAN_READER">
+<select name="SCAN_READER" id="reader">
 <option value="tesseract" {{ 'selected' if s.SCAN_READER=='tesseract' }}>Helyi szövegfelismerés (Tesseract) – az adatok nem hagyják el a gépet</option>
-<option value="claude" {{ 'selected' if s.SCAN_READER=='claude' }}>Claude (Anthropic API) – a szkennelt oldalak képe az Anthropichoz kerül</option>
+<option value="claude" {{ 'selected' if s.SCAN_READER=='claude' }}>Anthropic Claude</option>
+<option value="openai_compatible" {{ 'selected' if s.SCAN_READER=='openai_compatible' }}>Más AI-szolgáltató (OpenAI, Azure OpenAI, Mistral, Gemini, helyi Ollama …)</option>
 </select>
-<p class="small muted">Claude csak átírja a képet szöveggé; minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), és a számítást továbbra is a determinisztikus motor végzi. Ha a Claude nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
+<p class="small muted">Az AI csak átírja a szkennelt képet szöveggé; minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), és a számítást továbbra is a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
+<div id="box-claude">
 <label style="margin-top:12px">Claude-modell</label>
-<select name="SCAN_MODEL">{% for m in ["claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5"] %}<option {{ 'selected' if s.SCAN_MODEL==m }}>{{ m }}</option>{% endfor %}</select>
+<input type="text" name="SCAN_MODEL" list="claude-models" value="{{ s.SCAN_MODEL if s.SCAN_READER=='claude' else 'claude-opus-5-5' }}" data-for="claude">
+<datalist id="claude-models"><option>claude-opus-5-5</option><option>claude-sonnet-5-5</option><option>claude-haiku-5-5</option></datalist>
 <label style="margin-top:12px">Anthropic API-kulcs</label>
 <input type="password" name="ANTHROPIC_API_KEY" autocomplete="off" placeholder="{{ masked or 'sk-ant-…' }}">
-<p class="small muted">{% if masked %}Jelenleg beállítva: {{ masked }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %} A kulcsot csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerül.</p>
-{% if masked %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs" value="1" style="width:auto"> A tárolt API-kulcs törlése</label>{% endif %}
+<p class="small muted">{% if masked %}Jelenleg beállítva: {{ masked }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %}</p>
+{% if masked %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs" value="1" style="width:auto"> A tárolt Anthropic-kulcs törlése</label>{% endif %}
+</div>
+<div id="box-oai">
+<label style="margin-top:12px">Végpont címe (OpenAI-kompatibilis, /chat/completions nélkül)</label>
+<input type="text" name="SCAN_BASE_URL" value="{{ s.SCAN_BASE_URL }}" placeholder="https://api.openai.com/v1">
+<p class="small muted">Példák: OpenAI <code>https://api.openai.com/v1</code> · Azure OpenAI <code>https://&lt;erőforrás&gt;.openai.azure.com/openai/v1</code> · Mistral <code>https://api.mistral.ai/v1</code> · Google Gemini <code>https://generativelanguage.googleapis.com/v1beta/openai</code> · helyi Ollama <code>http://localhost:11434/v1</code>. Képet olvasni tudó modell kell.</p>
+<label style="margin-top:12px">Modell neve</label>
+<input type="text" name="SCAN_MODEL" value="{{ s.SCAN_MODEL if s.SCAN_READER=='openai_compatible' else '' }}" placeholder="pl. gpt-4o, pixtral-large-latest, llama3.2-vision" data-for="oai">
+<label style="margin-top:12px">API-kulcs</label>
+<input type="password" name="SCAN_API_KEY" autocomplete="off" placeholder="{{ masked2 or 'helyi modellnél üresen hagyható' }}">
+<p class="small muted">{% if masked2 %}Jelenleg beállítva: {{ masked2 }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %}</p>
+{% if masked2 %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs2" value="1" style="width:auto"> A tárolt kulcs törlése</label>{% endif %}
+<label style="margin-top:12px">Hová kerülnek az adatok?</label>
+<select name="SCAN_DATA_LOCATION">
+<option value="third_party" {{ 'selected' if s.SCAN_DATA_LOCATION=='third_party' }}>Külső szolgáltatóhoz (pl. OpenAI, Gemini)</option>
+<option value="eu" {{ 'selected' if s.SCAN_DATA_LOCATION=='eu' }}>EU-s szolgáltatóhoz (pl. Mistral, EU-régiós Azure)</option>
+<option value="local" {{ 'selected' if s.SCAN_DATA_LOCATION=='local' }}>Sehová: helyi modell ezen a gépen (pl. Ollama)</option>
+</select>
+<p class="small muted">Ez alapján jelezzük a felület tetején, hogy elhagyja-e adat a gépet.</p>
+</div>
+<p class="small muted" style="margin-top:12px">A kulcsokat csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerülnek. A Microsoft 365 Copilot-előfizetéshez nincs ilyen nyilvános végpont; Microsoft-környezetben az Azure OpenAI használható.</p>
 <div style="margin-top:14px"><button class="btn">Mentés</button></div></form>
 <script>
 const t=document.getElementById('darkToggle');t.checked=document.documentElement.dataset.theme==='dark';
 t.addEventListener('change',()=>{const v=t.checked?'dark':'light';localStorage.setItem('theme',v);document.documentElement.dataset.theme=v;});
+function sync(){const v=document.getElementById('reader').value;
+ document.getElementById('box-claude').style.display=v==='claude'?'':'none';
+ document.getElementById('box-oai').style.display=v==='openai_compatible'?'':'none';
+ document.querySelectorAll('input[name=SCAN_MODEL]').forEach(i=>{i.disabled=!((v==='claude'&&i.dataset.for==='claude')||(v==='openai_compatible'&&i.dataset.for==='oai'));});}
+document.getElementById('reader').addEventListener('change',sync);sync();
 </script>
 {% endblock %}
