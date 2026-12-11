@@ -177,3 +177,26 @@ def test_location_detection():
     assert d("https://eu.api.openai.com/v1") == "eu" and d("https://api.mistral.ai/v1") == "eu"
     assert d("https://res-swedencentral.openai.azure.com/openai/v1") == "eu"
     assert d("http://localhost:11434/v1") == "local" and d("http://192.168.1.20:1234/v1") == "local"
+
+
+def test_model_picker(tmp_path, monkeypatch):
+    import os
+    from fastapi.testclient import TestClient
+    from app.web import settings as us
+    from app.web.main import app
+    monkeypatch.setattr(us, "FILE", tmp_path / "settings.json")
+    for k in ("ANTHROPIC_API_KEY", "SCAN_READER", "SCAN_MODEL", "SCAN_BASE_URL", "SCAN_API_KEY", "AI_ENABLED", "AI_ENGINE"):
+        monkeypatch.delenv(k, raising=False)
+    c = TestClient(app)
+    models = {e["id"]: e["models"] for e in us.public_engines()}
+    assert "gpt-6-sol" in models["openai"] and "claude-sonnet-5-5" in models["claude"] and models["gemini"]
+    c.post("/beallitasok", data={"AI_ENGINE": "claude", "AI_ENABLED": "1", "AI_MODEL": "claude-sonnet-5-5"})
+    assert os.environ["SCAN_MODEL"] == "claude-sonnet-5-5"
+    c.post("/beallitasok", data={"AI_ENGINE": "gemini", "AI_ENABLED": "1", "AI_MODEL": "__egyeb__", "AI_MODEL_CUSTOM": "gemini-sajat-teszt"})
+    assert os.environ["SCAN_MODEL"] == "gemini-sajat-teszt"
+    # no key / offline: the live list answers with an empty fallback, never an error page
+    def boom(*a, **k): raise OSError("offline")
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    r = c.get("/beallitasok/motor/openai/modellek").json()
+    assert r["source"] == "fallback" and r["models"] == []

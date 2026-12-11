@@ -17,7 +17,14 @@ FILE = DATA_DIR / "settings.json"
 BUILTIN: dict[str, dict[str, str]] = {
     "openai": {"name": "OpenAI", "url": "https://api.openai.com/v1", "model": "gpt-6-luna"},
     "claude": {"name": "Claude", "url": "https://api.anthropic.com", "model": "claude-opus-5-5"},
-    "gemini": {"name": "Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-2.5-flash"},
+    "gemini": {"name": "Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-4-carbon"},
+}
+# Offered in the model picker when the provider's own list cannot be fetched (no key, offline).
+# Checked 2026-12-11; the live list from the provider replaces it once a key is set.
+MODELS: dict[str, list[str]] = {
+    "openai": ["gpt-6-luna", "gpt-6-sol", "gpt-6-astra"],
+    "claude": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"],
+    "gemini": ["gemini-4-carbon", "gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
 }
 
 # Flat keys kept for the scan reader (ocr.py, llm.py) and for older settings files.
@@ -77,7 +84,8 @@ def public_engines() -> list[dict[str, str]]:
     from ..llm import detect_location
 
     return [{"id": eid, "name": e["name"], "url": e["url"], "model": e["model"], "builtin": e["builtin"],
-             "has_key": "1" if e["key"] else "", "location": detect_location(e["url"])}
+             "has_key": "1" if e["key"] else "", "location": detect_location(e["url"]),
+             "models": list(dict.fromkeys(([e["model"]] if e["model"] else []) + MODELS.get(eid, [])))}
             for eid, e in engines().items()]
 
 
@@ -186,3 +194,25 @@ def apply(values: dict[str, str] | None = None) -> None:
 def masked_key(name: str = "ANTHROPIC_API_KEY") -> str:
     """Only whether a key is set; the key itself (even its end) never goes to the page."""
     return "beállítva" if load()[name] else ""
+
+
+def fetch_models(eid: str, timeout: float = 8) -> list[str]:
+    """The provider's own model list, with the stored key. Raises on any failure."""
+    import urllib.request
+
+    e = engines()[eid]
+    if eid == "claude":
+        req = urllib.request.Request("https://api.anthropic.com/v1/models?limit=100",
+                                     headers={"x-api-key": e["key"], "anthropic-version": "2023-06-01"})
+    else:
+        headers = {"Authorization": f"Bearer {e['key']}", "api-key": e["key"]} if e["key"] else {}
+        req = urllib.request.Request(e["url"].rstrip("/") + "/models", headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - URL from the user's own settings
+        raw = json.loads(r.read())
+    ids = [str(m.get("id", "")) for m in raw.get("data", raw.get("models", [])) if isinstance(m, dict)]
+    ids = [i.removeprefix("models/") for i in ids if i]
+    if eid == "openai":  # the list also holds audio, embedding and image models
+        ids = [i for i in ids if i.startswith(("gpt-", "o")) and not any(x in i for x in ("audio", "realtime", "tts", "transcribe", "embedding", "image", "search"))]
+    if eid == "gemini":
+        ids = [i for i in ids if i.startswith("gemini") and "embedding" not in i]
+    return sorted(set(ids), key=lambda i: (not i.startswith(("gpt-", "claude-", "gemini-")), [-ord(ch) for ch in i]))

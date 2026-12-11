@@ -43,6 +43,12 @@ details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:
    <button type="button" class="btn sec" id="setupBtn">⚙ Setup</button>
    <button type="button" class="btn sec" id="addBtn">＋ Hozzáadás</button>
   </div>
+  <label for="model" style="margin-top:14px">Modell</label>
+  <div class="set-row" style="margin-top:6px">
+   <select name="AI_MODEL" id="model"></select>
+   <input type="text" name="AI_MODEL_CUSTOM" id="modelCustom" placeholder="Modell pontos neve" style="flex:1;min-width:220px;display:none" autocomplete="off">
+  </div>
+  <div class="small muted" id="modelSrc" style="margin-top:4px"></div>
   <div class="set-meta" id="meta"></div>
  </div>
  <p class="small muted" style="margin-top:16px">Az AI csak átírja a szkennelt képet szöveggé. Minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), a számítást a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
@@ -62,7 +68,7 @@ details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:
  <input type="password" name="key" id="setupKey" autocomplete="new-password" spellcheck="false">
  <div class="small muted" id="setupKeyHint" style="margin-top:4px"></div>
  <label for="setupModel">Modell</label>
- <input type="text" name="model" id="setupModel" autocomplete="off">
+ <input type="text" name="model" id="setupModel" autocomplete="off" list="setupModels"><datalist id="setupModels"></datalist>
  <details class="adv" id="setupAdv"><summary>Haladó: végpont címe</summary>
   <input type="text" name="url" id="setupUrl" autocomplete="off" style="margin-top:8px">
   <div class="small muted" style="margin-top:4px">OpenAI-kompatibilis cím, /chat/completions nélkül. EU-s adatkezeléshez például <code>https://eu.api.openai.com/v1</code>.</div>
@@ -102,9 +108,20 @@ function detect(url){let h='';try{h=new URL(url).hostname.toLowerCase().replace(
 const badge=loc=>`<span class="loc ${loc}">${LABEL[loc]}</span>`;
 const cur=()=>ENGINES.find(e=>e.id===$('engine').value)||ENGINES[0];
 function meta(){const e=cur();
- $('meta').innerHTML=badge(e.location)+` <span>Modell: <b style="color:var(--fg)">${e.model||'–'}</b></span> <span class="keyst ${e.has_key?'ok':'no'}">${e.has_key?'✓ Kulcs beállítva':(e.location==='local'?'Kulcs nem szükséges':'⚠ Nincs kulcs – nyomd meg a Setup gombot')}</span>`;
+ $('meta').innerHTML=badge(e.location)+` <span class="keyst ${e.has_key?'ok':'no'}">${e.has_key?'✓ Kulcs beállítva':(e.location==='local'?'Kulcs nem szükséges':'⚠ Nincs kulcs – nyomd meg a Setup gombot')}</span>`;
  $('engineArea').classList.toggle('off',!$('aiOn').checked);}
-$('engine').addEventListener('change',meta);$('aiOn').addEventListener('change',meta);meta();
+const live={};
+function fillModels(){const e=cur(),sel=$('model'),list=live[e.id]&&live[e.id].length?live[e.id]:e.models;
+ const opts=[...new Set([e.model,...list].filter(Boolean))];
+ sel.innerHTML=opts.map(m=>`<option value="${m}">${m}</option>`).join('')+'<option value="__egyeb__">Egyéb (saját név)…</option>';
+ sel.value=e.model||opts[0]||'__egyeb__';customModel();
+ $('setupModels').innerHTML=opts.map(m=>`<option value="${m}">`).join('');
+ $('modelSrc').textContent=live[e.id]&&live[e.id].length?'A lista a szolgáltatótól jön ('+live[e.id].length+' modell).':(e.has_key||e.location==='local'?'Ajánlott modellek (a szolgáltató listája nem érhető el).':'Ajánlott modellek. Kulccsal a szolgáltató teljes listája jelenik meg.');}
+function customModel(){const c=$('model').value==='__egyeb__';$('modelCustom').style.display=c?'':'none';$('modelCustom').required=c&&$('aiOn').checked;}
+function loadLive(){const e=cur();if(live[e.id]||!(e.has_key||e.location==='local'))return;
+ fetch('/beallitasok/motor/'+encodeURIComponent(e.id)+'/modellek').then(r=>r.json()).then(d=>{live[e.id]=d.models||[];if(cur().id===e.id)fillModels();}).catch(()=>{live[e.id]=[];});}
+$('model').addEventListener('change',customModel);
+$('engine').addEventListener('change',()=>{meta();fillModels();loadLive();});$('aiOn').addEventListener('change',()=>{meta();customModel();});meta();fillModels();loadLive();
 $('setupBtn').onclick=()=>{const e=cur();
  $('setupForm').action='/beallitasok/motor/'+encodeURIComponent(e.id);
  $('setupTitle').textContent=e.name+' – Setup';$('setupKey').value='';

@@ -420,9 +420,12 @@ def settings_page(request: Request):
 def settings_save(SCAN_READER: str = Form(""), SCAN_MODEL: str = Form(""), ANTHROPIC_API_KEY: str = Form(""),
                   torol_kulcs: str = Form(""), SCAN_BASE_URL: str = Form(""), SCAN_API_KEY: str = Form(""),
                   torol_kulcs2: str = Form(""), SCAN_DATA_LOCATION: str = Form("auto"),
-                  AI_ENGINE: str = Form(""), AI_ENABLED: str = Form("")):
+                  AI_ENGINE: str = Form(""), AI_ENABLED: str = Form(""), AI_MODEL: str = Form(""), AI_MODEL_CUSTOM: str = Form("")):
     if AI_ENGINE:  # the engine picker
         eid = AI_ENGINE if AI_ENGINE in {e["id"] for e in user_settings.public_engines()} else "claude"
+        model = AI_MODEL_CUSTOM.strip() if AI_MODEL == "__egyeb__" else AI_MODEL.strip()
+        if model:
+            user_settings.save_engine(eid, model=model)
         user_settings.save({"AI_ENGINE": eid, "AI_ENABLED": "1" if AI_ENABLED else ""})
         return RedirectResponse("/beallitasok?mentve=1", status_code=303)
     # older form fields (scripts, tests)
@@ -462,6 +465,17 @@ def engine_setup(eid: str, url: str = Form(""), model: str = Form(""), key: str 
     except ValueError as e:
         raise HTTPException(400, str(e))
     return RedirectResponse("/beallitasok?mentve=1", status_code=303)
+
+
+@app.get("/beallitasok/motor/{eid}/modellek")
+def engine_models(eid: str):
+    """Live model list from the provider (with the stored key); the page falls back to its own list."""
+    if eid not in user_settings.engines():
+        raise HTTPException(404, "Nincs ilyen motor")
+    try:
+        return {"models": user_settings.fetch_models(eid), "source": "live"}
+    except Exception as e:  # no key, offline, unsupported endpoint
+        return {"models": [], "source": "fallback", "error": type(e).__name__}
 
 
 @app.post("/beallitasok/motor/{eid}/torles")
