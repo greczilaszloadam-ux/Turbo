@@ -113,18 +113,41 @@ def claude_transcribe(path: Path, ocr_text: str = "") -> str:
     return "".join(b.text for b in resp.content if b.type == "text")
 
 
-def _score(text: str) -> tuple[int, int]:
-    rows = parse_scanned_fuel_text("x", text, 1)[0]
-    return sum(r.status == "extracted" for r in rows), len(rows)
+def _doc_type(rel: str, *texts: str) -> str:
+    from .pdf_parsers import classify
+
+    for t in texts:
+        dt = classify(rel, t)
+        if dt != "other":
+            return dt
+    if any(parse_scanned_fuel_text("x", t, 1)[0] for t in texts):
+        return "fuel_statement"
+    return "other"
 
 
-def read_image(path: Path) -> tuple[str, str]:
+def _score(text: str, dt: str, rel: str = "") -> tuple[int, int]:
+    """(rows that pass the checks, rows found) for the document type."""
+    from .pdf_parsers import parse_invoice
+
+    if dt == "fuel_statement":
+        rows = parse_scanned_fuel_text("x", text, 1)[0]
+        return sum(r.status == "extracted" for r in rows), len(rows)
+    if dt == "other":
+        return 0, 0
+    try:
+        recs = parse_invoice(rel or "x", [text], dt, extractor="ocr+rule")
+    except Exception:
+        return 0, 0
+    return sum(r.get("quantity") is not None for r in recs), max(len(recs), 1)
+
+
+def read_image(path: Path, rel: str = "") -> tuple[str, str]:
     """Returns (text, how it was read). Local Tesseract always reads first. If every row it
     found passes the cross-check, that is the result (no wait, no cost). Otherwise the configured
     AI reads the image itself, and its reading is used when more rows pass the cross-check."""
     text = ocr_image(path)
     reader = scan_reader()
-    ocr_score = _score(text)
+    ocr_score = _score(text, _doc_type(rel, text), rel)
     if reader == "tesseract":
         return text, "helyi OCR"
     if ocr_score[1] and ocr_score[0] == ocr_score[1]:
@@ -134,7 +157,7 @@ def read_image(path: Path) -> tuple[str, str]:
         ai_text = fn(path, text)
     except Exception as e:  # network, key, refusal: never lose the document
         return text, f"helyi OCR ({label} nem érhető el: {type(e).__name__})"
-    if ai_text.strip() and _score(ai_text) > ocr_score:
+    if ai_text.strip() and _score(ai_text, _doc_type(rel, text, ai_text), rel) > ocr_score:
         return ai_text, f"{label} a képből (a helyi OCR bizonytalan volt)"
     return text, f"helyi OCR ({label} sem olvasott jobban)"
 
@@ -162,18 +185,12 @@ def ocr_image(path: Path) -> str:
     except pytesseract.TesseractError:
         pass
     if (bundled / "hun.traineddata").exists():
-        # Hungarian model shipped with the app (tesseract-ocr/tessdata, Apache-2.0)
-        old = os.environ.get("TESSDATA_PREFIX")
-        os.environ["TESSDATA_PREFIX"] = str(bundled)
+        # Hungarian model shipped with the app (tesseract-ocr/tessdata, Apache-2.0). Passed per
+        # call, not through the environment, because files are read in parallel threads.
         try:
-            return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
+            return pytesseract.image_to_string(g, lang="hun", config=f'--psm 6 --tessdata-dir "{bundled}"')
         except pytesseract.TesseractError:
             pass
-        finally:
-            if old is None:
-                os.environ.pop("TESSDATA_PREFIX", None)
-            else:
-                os.environ["TESSDATA_PREFIX"] = old
     # Hungarian model missing: digits, dates and plates still read correctly with 'eng';
     # rows are cross-checked (qty × price = amount) anyway.
     return pytesseract.image_to_string(g, lang="eng", config="--psm 6")

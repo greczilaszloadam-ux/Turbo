@@ -101,3 +101,13 @@ def test_ai_not_called_when_ocr_rows_all_check_out(monkeypatch):
     monkeypatch.setattr(ocr, "claude_transcribe", never)
     text, eng = ocr.read_image(Path("x.png"))
     assert text == CLAUDE_STYLE and "nem kellett" in eng
+
+
+def test_scanned_invoice_uses_ai_reading_when_better(monkeypatch):
+    monkeypatch.setenv("SCAN_READER", "claude")
+    monkeypatch.setattr(ocr, "ocr_image", lambda p: "Villamos energia számla\nolvashatatlan sorok")
+    good = "Villamosenergia számla\nElszámolási időszak: 2025.01.01 - 2025.01.31\nElszámolt fogyasztás: 1234 kWh"
+    monkeypatch.setattr(ocr, "_score", lambda t, dt, rel="": (1, 1) if t == good else (0, 1))
+    monkeypatch.setattr(ocr, "claude_transcribe", lambda p, t: good)
+    text, eng = ocr.read_image(Path("x.png"), "szamlak/aram.jpg")
+    assert text == good and "képből" in eng

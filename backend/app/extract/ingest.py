@@ -38,7 +38,7 @@ class Ingested:
 _FILE_CACHE: dict[str, tuple] = {}
 _CACHE_LOCK = threading.Lock()
 _PDF_LOCK = threading.Lock()
-CACHE_VERSION = "2"
+CACHE_VERSION = "3"
 
 
 def _reader_signature() -> str:
@@ -88,8 +88,9 @@ def _cached_process(path: Path, rel: str, digest: str, cache_dir: Path | None) -
             hit = None
     if hit is None:
         hit = _process(path, rel)
-        if hit[0] == "doc" and hit[1][0].doc_type == "error":
-            return hit  # do not cache failures (e.g. AI provider briefly down)
+        if hit[0] == "doc" and (hit[1][0].doc_type == "error" or any(
+                "nem érhető el" in n or "AI-olvasás sikertelen" in n for n in hit[1][0].notes)):
+            return hit  # do not cache failures (e.g. AI provider briefly down): retried next time
         if disk is not None:
             try:
                 disk.parent.mkdir(parents=True, exist_ok=True)
@@ -170,12 +171,12 @@ def _ocr_doc(path: Path, rel: str, pages_from_pdf: bool = False) -> tuple[Docume
                     pg.get_pixmap(dpi=200).save(tmp)
                     tmps.append(tmp)
             for tmp in tmps:
-                t, eng = read_image(tmp)
+                t, eng = read_image(tmp, rel)
                 texts.append(t)
                 engines.add(eng)
         text = "\n".join(texts)
     else:
-        text, eng = read_image(path)
+        text, eng = read_image(path, rel)
         engines.add(eng)
     dt = classify(rel, text)
     info = DocumentInfo(path=rel, doc_type=dt, scanned=True, pages=1)
