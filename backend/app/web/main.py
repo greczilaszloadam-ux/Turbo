@@ -22,8 +22,10 @@ from ..llm import provider_info
 from ..questionnaire.fill import fill, load_template
 from ..questions import BY_KEY, CATALOGUE, OPTIONAL, parse_answer
 from ..reports.vsme import ORIGIN_HU, SECTIONS, STATUS_HU, build_context, fmt_value, pdf_available, render_html, render_pdf
+from . import settings as user_settings
 from .store import create_workspace, get_workspace, list_workspaces, now, delete_workspace
 
+user_settings.apply()
 app = FastAPI(title="ESG-jelentés asszisztens KKV-knak")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 templates.env.globals.update(ORIGIN_HU=ORIGIN_HU, STATUS_HU=STATUS_HU, llm=provider_info, FIELDS_BY_ID=FIELDS_BY_ID, fmt=fmt_value, explain=explain, LEVEL_HU=LEVEL_HU, LEVEL_ORDER=LEVEL_ORDER)
@@ -400,6 +402,24 @@ def delete_company(wid: str):
     except KeyError:
         raise HTTPException(404, "Nincs ilyen cég")
     return RedirectResponse("/?torolve=1", status_code=303)
+
+
+@app.get("/beallitasok", response_class=HTMLResponse)
+def settings_page(request: Request):
+    return templates.TemplateResponse(request, "settings.html", {"request": request, "s": user_settings.load(), "masked": user_settings.masked_key()})
+
+
+@app.post("/beallitasok")
+def settings_save(SCAN_READER: str = Form("tesseract"), SCAN_MODEL: str = Form("claude-opus-5-5"),
+                  ANTHROPIC_API_KEY: str = Form(""), torol_kulcs: str = Form("")):
+    new = {"SCAN_READER": SCAN_READER if SCAN_READER in ("tesseract", "claude") else "tesseract",
+           "SCAN_MODEL": SCAN_MODEL if SCAN_MODEL in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5") else "claude-opus-5-5"}
+    if torol_kulcs:
+        new["ANTHROPIC_API_KEY"] = ""
+    elif ANTHROPIC_API_KEY.strip():
+        new["ANTHROPIC_API_KEY"] = ANTHROPIC_API_KEY.strip()
+    user_settings.save(new)
+    return RedirectResponse("/beallitasok?mentve=1", status_code=303)
 
 
 @app.get("/utmutato.pdf")

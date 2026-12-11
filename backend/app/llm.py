@@ -29,6 +29,10 @@ def provider_name() -> str:
 def provider_info() -> dict[str, str]:
     p = provider_name()
     loc = PROVIDERS[p]["location"]
+    if os.environ.get("SCAN_READER", "").strip().lower() == "claude":
+        return {"name": "claude-scan", "label": "Claude olvassa a szkennelt dokumentumokat (Anthropic API)", "location": "third_party",
+                "notice": "FIGYELEM: a szkennelt dokumentumok képe az Anthropic (Claude) szolgáltatóhoz kerül olvasásra.",
+                "model": os.environ.get("SCAN_MODEL", "claude-opus-5-5")}
     return {"name": p, "label": PROVIDERS[p]["label"], "location": loc, "notice": LOCATION_HU.get(loc, LOCATION_HU["third_party"]),
             "model": os.environ.get("LLM_MODEL", "")}
 

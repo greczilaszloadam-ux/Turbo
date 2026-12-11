@@ -11,3 +11,4 @@ weasyprint==70.0
 pytest
 httpx
 xhtml2pdf==0.2.29
+anthropic==2.20.0

@@ -38,6 +38,60 @@ def _fix_year(date_tok: str) -> str:
 _FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1", "!": "1", "t": "1", "S": "5"})
 
 
+SCAN_PROMPT = (
+    "Ez egy szkennelt magyar üzleti dokumentum (számla vagy üzemanyagkártya-kivonat) képe. "
+    "Írd át a szövegét pontosan, soronként, ahogy a képen látod. Szabályok:\n"
+    "- Táblázatnál minden tételsort EGY sorba írj, az oszlopokat szóközzel elválasztva, a kép oszlopsorrendjében.\n"
+    "- Számokban NE használj ezres tagolást (27016, nem 27 016); a tizedesvessző maradjon.\n"
+    "- Ne számolj, ne javíts, ne egészíts ki, ne foglald össze. Amit nem tudsz elolvasni, hagyd ki.\n"
+    "- Csak az átírt szöveget add vissza, magyarázat nélkül."
+)
+
+
+def scan_reader() -> str:
+    """SCAN_READER = tesseract (default, local) | claude (Anthropic API, sends the image)."""
+    import os
+
+    v = os.environ.get("SCAN_READER", "tesseract").strip().lower()
+    return v if v in ("tesseract", "claude") else "tesseract"
+
+
+def claude_transcribe(path: Path) -> str:
+    """Claude as the OCR engine: verbatim transcription only. Every row is still cross-checked
+    deterministically (quantity × unit price = amount) by parse_scanned_fuel_text."""
+    import base64
+    import os
+
+    import anthropic
+
+    data = base64.standard_b64encode(path.read_bytes()).decode("utf-8")
+    media = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    client = anthropic.Anthropic()
+    resp = client.beta.messages.create(
+        model=os.environ.get("SCAN_MODEL", "claude-opus-5-5"),
+        max_tokens=16000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": media, "data": data}},
+            {"type": "text", "text": SCAN_PROMPT},
+        ]}],
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError("Claude declined the transcription")
+    return "".join(b.text for b in resp.content if b.type == "text")
+
+
+def read_image(path: Path) -> tuple[str, str]:
+    """Returns (text, engine). Claude when configured; on any failure falls back to local Tesseract."""
+    if scan_reader() == "claude":
+        try:
+            return claude_transcribe(path), "claude"
+        except Exception as e:  # network, key, refusal: never lose the document
+            return ocr_image(path), f"tesseract (Claude hiba: {type(e).__name__})"
+    return ocr_image(path), "tesseract"
+
+
 def ocr_image(path: Path) -> str:
     import os
     import shutil

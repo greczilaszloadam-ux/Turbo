@@ -113,3 +113,22 @@ def test_several_company_folders_in_one_drop(tmp_path, monkeypatch):
     for w in store.list_workspaces():  # each workspace holds only its own documents, at top level
         docs = store.get_workspace(w["id"]).docs
         assert (docs / "00_cegadatok.json").exists() and (docs / "szamlak").is_dir()
+
+
+def test_settings_api_key_masked_and_stored_locally(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.web import settings as us
+    from app.web.main import app
+    monkeypatch.setattr(us, "FILE", tmp_path / "settings.json")
+    for k in ("ANTHROPIC_API_KEY", "SCAN_READER", "SCAN_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    c = TestClient(app)
+    assert c.get("/beallitasok").status_code == 200
+    c.post("/beallitasok", data={"SCAN_READER": "claude", "SCAN_MODEL": "claude-opus-5-5", "ANTHROPIC_API_KEY": "sk-ant-test-1234567890abcd"})
+    page = c.get("/beallitasok").text
+    assert "sk-ant-test-1234567890abcd" not in page and "abcd" in page
+    import os
+    assert os.environ["SCAN_READER"] == "claude" and os.environ["ANTHROPIC_API_KEY"].endswith("abcd")
+    assert "Anthropic" in c.get("/").text  # privacy banner shows data leaves the machine
+    c.post("/beallitasok", data={"SCAN_READER": "tesseract", "SCAN_MODEL": "claude-opus-5-5", "torol_kulcs": "1"})
+    assert "ANTHROPIC_API_KEY" not in os.environ and os.environ["SCAN_READER"] == "tesseract"

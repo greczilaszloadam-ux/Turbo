@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}ESG-jelentés asszisztens{% endblock %}</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"light";</script>
 <style>
 :root{--fg:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc;--panel:#fff;--acc:#0f766e;--acc2:#14b8a6;--acclight:#f0fdfa;
 --warn:#a16207;--warnbg:#fefce8;--err:#b91c1c;--errbg:#fef2f2;--ok:#15803d;--okbg:#f0fdf4;--info:#1d4ed8;--infobg:#eff6ff;--r:12px}
@@ -48,8 +49,17 @@ label{font-size:13px;color:var(--muted);display:block}
 .sechead h2{margin:0}
 code{background:#f1f5f9;padding:2px 6px;border-radius:5px;font-size:13px}
 details summary{cursor:pointer}
+html[data-theme=dark]{--fg:#e2e8f0;--muted:#94a3b8;--line:#334155;--bg:#0b1220;--panel:#111a2e;--acclight:#0f2f2c;
+--warnbg:#2a2208;--errbg:#2a1214;--okbg:#0f2418;--infobg:#0f1d3a;--warn:#facc15;--err:#f87171;--ok:#4ade80;--info:#93c5fd}
+html[data-theme=dark] th{background:#0f172a} html[data-theme=dark] th,html[data-theme=dark] td{border-bottom-color:#1e293b}
+html[data-theme=dark] table tr:hover td{background:#16213a} html[data-theme=dark] .b{background:#1e293b;color:#cbd5e1}
+html[data-theme=dark] input,html[data-theme=dark] select,html[data-theme=dark] textarea{background:#0f172a;color:var(--fg)}
+html[data-theme=dark] .btn.sec{background:var(--panel);color:var(--fg)} html[data-theme=dark] code{background:#1e293b}
+html[data-theme=dark] .note.warn{border-color:#713f12} html[data-theme=dark] .note.ok{border-color:#14532d} html[data-theme=dark] .note.err{border-color:#7f1d1d}
+html[data-theme=dark] .step.done{border-color:#166534} html[data-theme=dark] .step.todo{border-color:#7f1d1d} html[data-theme=dark] .progress{background:#1e293b}
+
 </style></head><body>
-<header><a class="brand" href="/">🌿 ESG-jelentés asszisztens</a><span class="sub">VSME alapmodul · beszállítói kérdőív</span><a href="/utmutato.pdf" style="color:#fff;margin-left:14px;font-size:13px;text-decoration:underline">📘 Használati útmutató (PDF)</a>
+<header><a class="brand" href="/">🌿 ESG-jelentés asszisztens</a><span class="sub">VSME alapmodul · beszállítói kérdőív</span><a href="/utmutato.pdf" style="color:#fff;margin-left:14px;font-size:13px;text-decoration:underline">📘 Használati útmutató (PDF)</a><a href="/beallitasok" style="color:#fff;margin-left:14px;font-size:13px;text-decoration:underline">⚙️ Beállítások</a>
 <span class="ai">🤖 Mesterséges intelligenciát alkalmazó eszköz – a kimenet nem szakértői tanácsadás. · Nyelvi modell: {{ llm().label }}</span></header>
 <main>
 {% if llm().location != 'local' %}<div class="note warn"><b>Adatvédelem:</b> {{ llm().notice }}</div>{% endif %}

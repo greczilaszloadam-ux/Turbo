@@ -62,7 +62,7 @@ def ingest_folder(root: Path) -> Ingested:
             elif ext in IMAGE_EXT:
                 info, recs = _ocr_doc(path, rel)
                 if info.doc_type == "fuel_statement":
-                    out.declared_txn_counts[rel] = info.notes and int(info.notes[0]) or 0
+                    out.declared_txn_counts[rel] = next((int(n) for n in info.notes if n.isdigit()), 0)
             else:
                 out.skipped.append(rel)
                 continue
@@ -90,6 +90,9 @@ def _llm_suggest(info: DocumentInfo, text: str) -> None:
 
 
 def _ocr_doc(path: Path, rel: str, pages_from_pdf: bool = False) -> tuple[DocumentInfo, list[Record]]:
+    from .ocr import read_image
+
+    engines: set[str] = set()
     if pages_from_pdf:
         import pymupdf
 
@@ -99,13 +102,17 @@ def _ocr_doc(path: Path, rel: str, pages_from_pdf: bool = False) -> tuple[Docume
                 pix = pg.get_pixmap(dpi=200)
                 tmp = path.with_suffix(f".p{pg.number}.png")
                 pix.save(tmp)
-                texts.append(ocr_image(tmp))
+                t, eng = read_image(tmp)
+                texts.append(t)
+                engines.add(eng)
                 tmp.unlink(missing_ok=True)
         text = "\n".join(texts)
     else:
-        text = ocr_image(path)
+        text, eng = read_image(path)
+        engines.add(eng)
     dt = classify(rel, text)
     info = DocumentInfo(path=rel, doc_type=dt, scanned=True, pages=1)
+    info.notes.append("Szövegfelismerés: " + ", ".join(sorted(engines)))
     if dt == "fuel_statement":
         recs, declared = parse_scanned_fuel_text(rel, text, page=1)
         if declared:

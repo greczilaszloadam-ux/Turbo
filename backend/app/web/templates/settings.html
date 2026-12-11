@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block body %}
+<h1>⚙️ Beállítások</h1>
+{% if request.query_params.get("mentve") %}<div class="note ok">A beállítások elmentve.</div>{% endif %}
+<div class="card"><h2 style="margin-top:0">Megjelenés</h2>
+<label style="display:flex;align-items:center;gap:10px;font-size:15px;color:var(--fg)"><input type="checkbox" id="darkToggle" style="width:auto"> Sötét nézet</label>
+<p class="small muted">Ezen a gépen, ebben a böngészőben jegyezzük meg.</p></div>
+<form method="post" action="/beallitasok" class="card"><h2 style="margin-top:0">Szkennelt dokumentumok olvasása</h2>
+<label>Olvasó</label>
+<select name="SCAN_READER">
+<option value="tesseract" {{ 'selected' if s.SCAN_READER=='tesseract' }}>Helyi szövegfelismerés (Tesseract) – az adatok nem hagyják el a gépet</option>
+<option value="claude" {{ 'selected' if s.SCAN_READER=='claude' }}>Claude (Anthropic API) – a szkennelt oldalak képe az Anthropichoz kerül</option>
+</select>
+<p class="small muted">Claude csak átírja a képet szöveggé; minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), és a számítást továbbra is a determinisztikus motor végzi. Ha a Claude nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
+<label style="margin-top:12px">Claude-modell</label>
+<select name="SCAN_MODEL">{% for m in ["claude-opus-5-5","claude-sonnet-5-5","claude-haiku-5-5"] %}<option {{ 'selected' if s.SCAN_MODEL==m }}>{{ m }}</option>{% endfor %}</select>
+<label style="margin-top:12px">Anthropic API-kulcs</label>
+<input type="password" name="ANTHROPIC_API_KEY" autocomplete="off" placeholder="{{ masked or 'sk-ant-…' }}">
+<p class="small muted">{% if masked %}Jelenleg beállítva: {{ masked }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %} A kulcsot csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerül.</p>
+{% if masked %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs" value="1" style="width:auto"> A tárolt API-kulcs törlése</label>{% endif %}
+<div style="margin-top:14px"><button class="btn">Mentés</button></div></form>
+<script>
+const t=document.getElementById('darkToggle');t.checked=document.documentElement.dataset.theme==='dark';
+t.addEventListener('change',()=>{const v=t.checked?'dark':'light';localStorage.setItem('theme',v);document.documentElement.dataset.theme=v;});
+</script>
+{% endblock %}
