@@ -3,7 +3,7 @@
 <div class="steps">
 <div class="step done"><div class="n">Dokumentumok</div>{{ res.ingested.documents|length }} fájl feldolgozva, {{ res.ingested.records|length }} adatsor kiolvasva.</div>
 <div class="step {{ 'done' if not open_q else 'todo' }}"><div class="n">Kérdések</div>{% if open_q %}{{ open_q|length }} kérdés vár válaszra. <a href="/c/{{ ws.id }}/kerdesek">Megválaszolom →</a>{% else %}Minden szükséges adat megvan.{% endif %}</div>
-<div class="step {{ 'done' if not pending else 'todo' }}"><div class="n">Számítás</div>{% if pending %}Az értékek kiszámítva. {{ pending|length }} mutatónál eltérést jelzett a rendszer, ezeket érdemes megnézni. <a href="/c/{{ ws.id }}/elteresek">Eltérések →</a>{% else %}Mind az 54 mutató kiszámítva, külön jóváhagyás nem szükséges.{% endif %}</div>
+<div class="step {{ 'done' if not pending else 'todo' }}"><div class="n">Számítás</div>{% if pending %}Az értékek kiszámítva. {{ pending|length }} mutatónál a rendszer szokatlan adatot talált; a magyarázatot és a teendőt az Eltérések fülön írjuk le. <a href="/c/{{ ws.id }}/elteresek">Eltérések →</a>{% else %}Mind az 54 mutató kiszámítva, külön jóváhagyás nem szükséges.{% endif %}</div>
 <div class="step"><div class="n">Jelentések</div><a href="/c/{{ ws.id }}/jelentesek">PDF-jelentés, kérdőív, gépi fájl →</a></div>
 </div>
 <h2>A legfontosabb számok</h2>
@@ -11,6 +11,7 @@
 {% for fid, label, ic in [("E08","Teljes energiafelhasználás","⚡"),("G03","Scope 1 + 2 kibocsátás","🌍"),("E11","Megújuló energia aránya","☀️"),("V01","Vízkivétel","💧"),("H01","Keletkezett hulladék","♻️"),("M01","Létszám az év végén","👥")] %}
 <a class="card kpi" style="text-decoration:none;color:inherit" href="/c/{{ ws.id }}/mutato/{{ fid }}"><div class="ic">{{ ic }}</div><div class="v">{% if e[fid].origin=="missing" %}hiányzik{% else %}{{ fmt(fid, e[fid].value) }}{% endif %} <span class="small">{{ FIELDS_BY_ID[fid].unit }}</span></div><div class="l">{{ label }} · <span class="b {{ e[fid].status }}">{{ STATUS_HU[e[fid].status] }}</span></div></a>
 {% endfor %}</div>
-{% if res.output.findings %}<h2>Amire figyelni kell</h2>{% for f in res.output.findings[:6] %}<div class="note warn"><b>{{ f.code }}</b> – {{ f.message }}</div>{% endfor %}
-{% if res.output.findings|length > 6 %}<a href="/c/{{ ws.id }}/elteresek">Összes eltérés ({{ res.output.findings|length }}) →</a>{% endif %}{% endif %}
+{% if res.output.findings %}<h2>Amire figyelni kell</h2>{% set items = [] %}{% for f in res.output.findings %}{% set e = explain(f.code) %}{% set _ = items.append((LEVEL_ORDER[e.level], loop.index, f, e)) %}{% endfor %}
+{% for _o, _i, f, e in (items|sort)[:6] %}<div class="note {{ 'warn' if e.level != 'info' else 'ok' }}">{% if e.level=='action' %}🔴{% elif e.level=='check' %}🟡{% else %}🟢{% endif %} <b>{{ e.title }}</b> – {{ f.message }}{% if e.level != 'info' %}<br><span class="small"><b>Teendő:</b> {{ e.todo }}</span>{% endif %}</div>{% endfor %}
+<a href="/c/{{ ws.id }}/elteresek">Mind a {{ res.output.findings|length }} eltérés magyarázattal →</a>{% endif %}
 {% endblock %}

@@ -20,3 +20,11 @@ def test_suggestions_are_triggered_by_indicators():
 
 def test_no_suggestion_without_data():
     assert build({}) == []
+
+
+def test_every_anomaly_code_has_plain_explanation():
+    from app.explain import EXPLAIN
+    from app.export.fields import ANOMALY_CODES
+    assert set(EXPLAIN) == set(ANOMALY_CODES)
+    for e in EXPLAIN.values():
+        assert e["title"] and e["meaning"] and e["done"] and e["todo"] and e["level"] in ("info", "check", "action")

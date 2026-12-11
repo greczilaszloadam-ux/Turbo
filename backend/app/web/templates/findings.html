@@ -1,9 +1,18 @@
 {% extends "base.html" %}{% block body %}{% include "_tabs.html" %}
-<p class="muted">A dokumentumokban talált buktatók és gyanús értékek. A kód a gépi beadandó fájl „anomaliak” listájába is bekerül.</p>
-{% for f in res.output.findings %}<div class="card"><b>{{ f.code }}</b><div>{{ f.message }}</div>
-{% if f.documents %}<div class="small">{% for d in f.documents %}<a target="_blank" href="/c/{{ ws.id }}/fajl/{{ d }}">{{ d }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}</div>
-{% else %}<div class="note ok">Nem találtunk eltérést.</div>{% endfor %}
+<p class="muted">Amit a dokumentumokban szokatlannak vagy hibásnak találtunk. Mindegyiknél leírjuk, mit jelent, mit csináltunk vele, és van-e teendője. A legfontosabbak vannak elöl.</p>
+{% set items = [] %}{% for f in res.output.findings %}{% set e = explain(f.code) %}{% set _ = items.append((LEVEL_ORDER[e.level], loop.index, f, e)) %}{% endfor %}
+{% for _o, _i, f, e in items|sort %}
+<div class="card finding {{ e.level }}">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><h3 style="margin:0">{% if e.level=='action' %}🔴{% elif e.level=='check' %}🟡{% else %}🟢{% endif %} {{ e.title }}</h3><span class="b {{ 'missing' if e.level=='action' else ('needs_review' if e.level=='check' else 'validated') }}">{{ LEVEL_HU[e.level] }}</span></div>
+<div style="margin-top:6px"><b>Mit találtunk:</b> {{ f.message }}</div>
+{% if e.meaning %}<div><b>Mit jelent:</b> {{ e.meaning }}</div>{% endif %}
+{% if e.done %}<div><b>Mit csináltunk vele:</b> {{ e.done }}</div>{% endif %}
+{% if e.todo %}<div><b>Teendő:</b> {{ e.todo }}</div>{% endif %}
+{% if f.documents %}<div class="small" style="margin-top:4px">Érintett dokumentum: {% for d in f.documents %}<a target="_blank" href="/c/{{ ws.id }}/fajl/{{ d }}">{{ d }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="small muted">Kód a gépi fájlban: {{ f.code }}</div>
+</div>
+{% else %}<div class="note ok">Nem találtunk eltérést, nincs teendő.</div>{% endfor %}
 {% set low = res.ingested.records|selectattr('confidence','lt',0.9)|list %}
-{% if low %}<h2>Bizonytalan OCR-sorok ({{ low|length }})</h2><p class="small muted">Ezeknél a sorban olvasott mennyiség nem egyezett pontosan; a mennyiséget az összeg ÷ egységár adja. Ellenőrizze a szkennelt eredetin.</p>
-<table>{% for r in low %}<tr><td class="small"><a target="_blank" href="/c/{{ ws.id }}/fajl/{{ r.document }}">{{ r.document }}</a></td><td class="small">{{ r.source_text }}</td><td class="num">{{ r.data.quantity }} {{ r.data.unit }}</td></tr>{% endfor %}</table>{% endif %}
+{% if low %}<h2>🟡 Bizonytalanul beolvasott sorok ({{ low|length }})</h2><p class="small muted"><b>Mit jelent:</b> a szkennelt kivonat ezen soraiban a szövegfelismerés nem tudta pontosan kiolvasni a litert. <b>Mit csináltunk:</b> a mennyiséget az összeg ÷ egységár képlettel számoltuk ki, ami általában pontos. <b>Teendő:</b> vessen rá egy pillantást az eredeti dokumentumon (a fájlnévre kattintva megnyílik).</p>
+<table><tr><th>Dokumentum</th><th>Beolvasott sor</th><th class="num">Számolt mennyiség</th></tr>{% for r in low %}<tr><td class="small"><a target="_blank" href="/c/{{ ws.id }}/fajl/{{ r.document }}">{{ r.document }}</a></td><td class="small">{{ r.source_text }}</td><td class="num">{{ r.data.quantity }} {{ r.data.unit }}</td></tr>{% endfor %}</table>{% endif %}
 {% endblock %}

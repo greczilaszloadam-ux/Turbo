@@ -13,6 +13,8 @@ from ..export.fields import FIELDS_BY_ID, FieldType
 
 TEMPLATES = Path(__file__).parent / "templates"
 env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
+from ..explain import explain as _explain  # noqa: E402
+env.globals["explain"] = _explain
 
 ORIGIN_HU = {"calculated": "Számított", "manual": "Kézi adat", "missing": "Hiányzik", "estimated": "Becsült"}
 STATUS_HU = {"approved": "Jóváhagyva", "validated": "Ellenőrzött", "needs_review": "Felülvizsgálandó", "missing": "Hiányzik"}
@@ -64,7 +66,7 @@ def render_html(template: str, ctx: dict[str, Any]) -> str:
     return env.get_template(template).render(**ctx)
 
 
-def pdf_available() -> bool:
+def _weasyprint_ok() -> bool:
     try:
         import weasyprint  # noqa: F401
         return True
@@ -72,7 +74,74 @@ def pdf_available() -> bool:
         return False
 
 
-def render_pdf(template: str, ctx: dict[str, Any]) -> bytes:
-    from weasyprint import HTML
+def _xhtml2pdf_ok() -> bool:
+    try:
+        import xhtml2pdf  # noqa: F401
+        return True
+    except Exception:
+        return False
 
-    return HTML(string=render_html(template, ctx)).write_pdf()
+
+def pdf_available() -> bool:
+    return _weasyprint_ok() or _xhtml2pdf_ok()
+
+
+_FONT_CANDIDATES = [
+    ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
+    ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/segoeuib.ttf"),
+    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+]
+
+
+_FONT_DONE: list[bool] = []
+
+
+def _register_font() -> bool:
+    """xhtml2pdf's built-in Helvetica lacks ő/ű: register a system TTF with Latin-2 glyphs
+    and map every generic family to it."""
+    if _FONT_DONE:
+        return _FONT_DONE[0]
+    from pathlib import Path as _P
+
+    from reportlab.lib.fonts import addMapping
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from xhtml2pdf import default as xd
+
+    ok = False
+    for reg, bold in _FONT_CANDIDATES:
+        if _P(reg).exists():
+            b = bold if _P(bold).exists() else reg
+            pdfmetrics.registerFont(TTFont("HuSans", reg))
+            pdfmetrics.registerFont(TTFont("HuSans-Bold", b))
+            for bo, it, name in ((0, 0, "HuSans"), (1, 0, "HuSans-Bold"), (0, 1, "HuSans"), (1, 1, "HuSans-Bold")):
+                addMapping("HuSans", bo, it, name)
+            for k in list(xd.DEFAULT_FONT):
+                xd.DEFAULT_FONT[k] = "HuSans"
+            for k in ("sans-serif", "sans", "arial", "helvetica", "verdana", "segoe ui", "system-ui", "dejavu sans", "husans"):
+                xd.DEFAULT_FONT[k] = "HuSans"
+            ok = True
+            break
+    _FONT_DONE.append(ok)
+    return ok
+
+
+def render_pdf(template: str, ctx: dict[str, Any]) -> bytes:
+    html = render_html(template, ctx)
+    if _weasyprint_ok():
+        from weasyprint import HTML
+
+        return HTML(string=html).write_pdf()
+    # Pure-Python fallback (Windows without GTK): simpler layout, same content.
+    import io as _io
+
+    from xhtml2pdf import pisa
+
+    if _register_font():
+        html = html.replace("</head>", "<style>body, td, th, div, p, span, h1, h2, h3, li { font-family: HuSans; }</style></head>", 1)
+    buf = _io.BytesIO()
+    status = pisa.CreatePDF(html, dest=buf, encoding="utf-8")
+    if status.err:
+        raise RuntimeError("PDF rendering failed")
+    return buf.getvalue()

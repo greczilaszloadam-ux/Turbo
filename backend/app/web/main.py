@@ -11,6 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from ..explain import LEVEL_HU, LEVEL_ORDER, explain
 from ..suggestions import build as build_suggestions
 
 from ..export.fields import FIELDS, FIELDS_BY_ID, FieldType
@@ -23,7 +24,7 @@ from .store import create_workspace, get_workspace, list_workspaces, now
 
 app = FastAPI(title="ESG-jelentés asszisztens KKV-knak")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
-templates.env.globals.update(ORIGIN_HU=ORIGIN_HU, STATUS_HU=STATUS_HU, llm=provider_info, FIELDS_BY_ID=FIELDS_BY_ID, fmt=fmt_value)
+templates.env.globals.update(ORIGIN_HU=ORIGIN_HU, STATUS_HU=STATUS_HU, llm=provider_info, FIELDS_BY_ID=FIELDS_BY_ID, fmt=fmt_value, explain=explain, LEVEL_HU=LEVEL_HU, LEVEL_ORDER=LEVEL_ORDER)
 
 DOC_TYPE_HU = {
     "electricity_invoice": "Villamosenergia-számla", "gas_invoice": "Földgázszámla", "heat_invoice": "Távhőszámla",

@@ -15,9 +15,26 @@ from pathlib import Path
 from .models import Record, parse_hu_date
 from .pdf_parsers import FUEL_PRODUCTS, NON_FUEL_PATTERNS
 
-_ROW = re.compile(r"^\W*([12][0O]\d{2}\.\s?[\dOBDSIl]{2}\.\s?[\dOBDSIl]{2}\.?)\s+(.*)$")
+_ROW = re.compile(r"^\W*([12][0O]\d{2,3}\.\s?[\dOBDSIl]{2}\.\s?[\dOBDSIl]{2}\.?)\s+(.*)$")
 _DATEFIX = str.maketrans({"O": "0", "D": "0", "B": "8", "S": "5", "I": "1", "l": "1"})
-_PLATE = re.compile(r"([A-Z]{2,5})[-.:,]?\s?(\d{3})\b")
+# Plate: letters, up to two separators (OCR: "MNT.-306"), three digits possibly with one
+# stray letter in between (OCR: "30L1" for 301).
+_PLATE = re.compile(r"([A-Z]{2,5})[-.:,]{0,2}\s?(\d[\dA-Za-z|]{2,3})(?![\dA-Za-z])")
+
+
+def _plate_digits(tok: str) -> str | None:
+    d = re.sub(r"\D", "", tok)
+    if len(d) == 3:
+        return d
+    d = _digits(tok)
+    return d if len(d) == 3 else None
+
+
+def _fix_year(date_tok: str) -> str:
+    """'20275.08.01.' -> '2075.08.01.' (5-digit year from a stray digit; the year is
+    re-aligned to the statement's majority year afterwards)."""
+    y, _, rest = date_tok.partition(".")
+    return (y[:2] + y[-2:] + "." + rest) if len(y) == 5 else date_tok
 _FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1", "!": "1", "t": "1", "S": "5"})
 
 
@@ -95,6 +112,10 @@ def parse_scanned_fuel_text(rel: str, text: str, page: int) -> tuple[list[Record
         pm = _PLATE.search(rest.replace("—", " ").replace("\"", " "))
         if not pm:
             continue
+        plate_no = _plate_digits(pm.group(2))
+        if plate_no is None:
+            continue
+        ocr_fixed = pm.group(2) != plate_no or len(rm.group(1).split(".")[0]) == 5 or bool(re.search(r"[-.:,]{2}", pm.group(0)))
         after = rest[pm.end():]
         low = after.lower()
         product_word = re.sub(r"[^a-záéíóöőúüű0-9 ]", " ", low).split()
@@ -142,8 +163,8 @@ def parse_scanned_fuel_text(rel: str, text: str, page: int) -> tuple[list[Record
                 page=page,
                 source_text=f"OCR: {line.strip()}",
                 data={
-                    "date": parse_hu_date(rm.group(1).translate(_DATEFIX)),
-                    "plate": f"{pm.group(1)[-3:]}-{pm.group(2)}",
+                    "date": parse_hu_date(_fix_year(rm.group(1)).translate(_DATEFIX)),
+                    "plate": f"{pm.group(1)[-3:]}-{plate_no}",
                     "product": product,
                     "fuel": None if non_fuel else fuel,
                     "non_fuel": non_fuel,
@@ -155,8 +176,8 @@ def parse_scanned_fuel_text(rel: str, text: str, page: int) -> tuple[list[Record
                     "ocr_control_total": total,
                 },
                 extractor="ocr+rule:fuel_v1",
-                confidence=0.95 if agrees else 0.6,
-                status="extracted" if agrees else "needs_review",
+                confidence=0.95 if agrees and not ocr_fixed else 0.6,
+                status="extracted" if agrees and not ocr_fixed else "needs_review",
             )
         )
     # OCR can garble the year (2075 for 2025): align to the statement's majority year/month

@@ -46,8 +46,8 @@ th { background: #f0f3f6; font-size: 8.5pt; } td.num { text-align: right; white-
 {% endfor %}
 
 <h2>Észlelt eltérések és buktatók</h2>
-{% if findings %}<table><tr><th style="width:22%">Kód</th><th>Leírás</th></tr>
-{% for f in findings %}<tr><td>{{ f.code }}</td><td>{{ f.message }}</td></tr>{% endfor %}</table>{% else %}<p>Nem észleltünk eltérést.</p>{% endif %}
+{% if findings %}<table><tr><th style="width:24%">Eltérés</th><th>Mit találtunk, és mit csináltunk vele</th></tr>
+{% for f in findings %}{% set e = explain(f.code) %}<tr><td><b>{{ e.title }}</b><br><span class="small">{{ f.code }}</span></td><td>{{ f.message }}{% if e.done %} {{ e.done }}{% endif %}{% if e.level != 'info' %}<br><b>Teendő:</b> {{ e.todo }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>Nem észleltünk eltérést.</p>{% endif %}
 
 <h2>Módszertan</h2>
 <p>Számítási szabályok: <b>{{ factors.methodology_code }}</b> (modszertan.md, SHA-256 {{ factors.methodology_sha256[:12] }}…). Emissziós tényezők: <b>{{ factors.code }}</b> (SHA-256 {{ factors.sha256[:12] }}…), hivatalos: {{ "igen" if factors.official else "nem – verseny-konvenció" }}. Scope 2 helyalapú; a zöldáram-szerződés nem csökkenti. Közbenső értéket nem kerekítettünk; a táblázatok a mezőnként előírt tizedesjegyre kerekítenek (fél felfelé).</p>
