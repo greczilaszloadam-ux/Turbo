@@ -30,9 +30,9 @@ details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:
 <form method="post" action="/beallitasok" class="card" id="mainForm">
  <h2 style="margin-top:0">AI-motor</h2>
  <div class="switch">
-  <div><b>AI-rendezés a szövegfelismerés után</b>
-   <span class="small muted">A dokumentumot mindig a helyi szövegfelismerés (Tesseract) olvassa. Bekapcsolva az AI csak a kiolvasott szöveget kapja meg, és a megfelelő helyre rendezi az adatokat. A képet nem látja.</span></div>
-  <input type="checkbox" name="AI_ENABLED" value="1" id="aiOn" {{ 'checked' if s.AI_ENABLED }} aria-label="AI-rendezés bekapcsolása">
+  <div><b>AI-olvasás, ha a helyi OCR bizonytalan</b>
+   <span class="small muted">Először mindig a helyi szövegfelismerés (Tesseract) olvas. Ha minden sora átmegy az ellenőrzésen, az AI-t nem hívjuk (nincs várakozás, nincs költség). Ha valamelyik sor nem stimmel, bekapcsolva az AI kiolvassa az adatot a képből.</span></div>
+  <input type="checkbox" name="AI_ENABLED" value="1" id="aiOn" {{ 'checked' if s.AI_ENABLED }} aria-label="AI-olvasás bekapcsolása">
  </div>
  <div id="engineArea">
   <label for="engine">Motor</label>
@@ -51,7 +51,7 @@ details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:
   <div class="small muted" id="modelSrc" style="margin-top:4px"></div>
   <div class="set-meta" id="meta"></div>
  </div>
- <p class="small muted" style="margin-top:16px">Az AI nem olvas és nem számol: csak az OCR által kiolvasott értékeket rendezi sorokba. Olyan számot, ami nincs az OCR-szövegben, nem fogadunk el tőle. Minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), a számítást a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, a nyers OCR-szöveg marad.</p>
+ <p class="small muted" style="margin-top:16px">Az AI nem számol: csak kiolvassa a képet. Minden sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), és az AI olvasatát csak akkor használjuk, ha több sora megy át az ellenőrzésen, mint az OCR-é. A számítást a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, az OCR eredménye marad.</p>
  <div style="margin-top:14px"><button class="btn">Mentés</button></div>
 </form>
 
@@ -82,7 +82,7 @@ details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:
 
 <dialog id="addDlg"><form method="post" action="/beallitasok/motor">
  <h2>Új AI-motor</h2>
- <div class="small muted">Bármely OpenAI-kompatibilis végpont (Mistral, Azure OpenAI, helyi Ollama …).</div>
+ <div class="small muted">Bármely OpenAI-kompatibilis, képet olvasni tudó végpont (Mistral, Azure OpenAI, helyi Ollama …).</div>
  <label for="addName">Név</label><input type="text" name="name" id="addName" required maxlength="60" placeholder="pl. Mistral">
  <label for="addUrl">Végpont címe</label><input type="text" name="url" id="addUrl" required placeholder="https://api.mistral.ai/v1">
  <div class="small" style="margin-top:6px" id="addLoc"></div>

@@ -1,4 +1,4 @@
-"""Optional AI arranger: Tesseract reads, the AI only arranges the OCR rows (grounded in OCR numbers); rows still cross-checked; fallback to plain OCR."""
+"""Tesseract first; the AI reads the image only when an OCR row fails the cross-check; better reading wins."""
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,7 +10,7 @@ CLAUDE_STYLE = "2025.01.01. Cegléd, Pesti út MNT-101 Gázolaj 43,47 l 621,48 2
 def test_default_is_local_tesseract(monkeypatch):
     monkeypatch.delenv("SCAN_READER", raising=False)
     monkeypatch.setattr(ocr, "ocr_image", lambda p: "TESS")
-    assert ocr.read_image(Path("x.png")) == ("TESS", "tesseract")
+    assert ocr.read_image(Path("x.png")) == ("TESS", "helyi OCR")
 
 
 # Tesseract output for one row: split columns, thousands space, unit read as '1'
@@ -18,37 +18,36 @@ OCR_RAW = ("Tranzakciók száma: 1\nMNT-101 Gázolaj\n2025.01.01. Cegléd, Pesti
            "Kivonat végösszege: 27 016 Ft")
 
 
-def test_ai_only_arranges_ocr_text(monkeypatch):
+def test_ai_reads_image_when_ocr_is_unsure(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
     monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
     seen = {}
-    def arrange(text):
-        seen["text"] = text
+    def read(path, ocr_text):
+        seen["ocr"] = ocr_text
         return CLAUDE_STYLE
-    monkeypatch.setattr(ocr, "claude_arrange", arrange)
+    monkeypatch.setattr(ocr, "claude_transcribe", read)
     text, eng = ocr.read_image(Path("x.png"))
-    assert seen["text"] == OCR_RAW  # the AI got the OCR text, not the image
-    assert eng == "tesseract + claude rendezés" and "Tranzakciók száma" in text
+    assert seen["ocr"] == OCR_RAW and text == CLAUDE_STYLE and "képből" in eng
     (r,) = ocr.parse_scanned_fuel_text("k.pdf", text, 1)[0]
     assert r.data["quantity"] == Decimal("43.47") and r.data["plate"] == "MNT-101" and r.status == "extracted"
 
 
-def test_ai_cannot_invent_numbers(monkeypatch):
+def test_worse_ai_reading_is_not_used(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
     monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
-    monkeypatch.setattr(ocr, "claude_arrange", lambda t: CLAUDE_STYLE.replace("43,47", "53,47"))
+    monkeypatch.setattr(ocr, "claude_transcribe", lambda p, t: "olvashatatlan")
     text, eng = ocr.read_image(Path("x.png"))
-    assert text == OCR_RAW and "nem talált" in eng
+    assert text == OCR_RAW and "sem olvasott jobban" in eng
 
 
 def test_ai_failure_falls_back(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
-    def boom(t):
+    def boom(p, t):
         raise ConnectionError("offline")
-    monkeypatch.setattr(ocr, "claude_arrange", boom)
+    monkeypatch.setattr(ocr, "claude_transcribe", boom)
     monkeypatch.setattr(ocr, "ocr_image", lambda p: "TESS")
     text, eng = ocr.read_image(Path("x.png"))
-    assert text == "TESS" and eng.startswith("tesseract (claude hiba")
+    assert text == "TESS" and "nem érhető el" in eng
 
 
 def test_banner_warns_when_claude_reads_scans(monkeypatch):
@@ -57,11 +56,11 @@ def test_banner_warns_when_claude_reads_scans(monkeypatch):
     assert provider_info()["location"] == "third_party"
 
 
-def test_openai_compatible_arranger_sends_text_only(monkeypatch):
+def test_openai_compatible_reads_image(monkeypatch):
     import io, json
     monkeypatch.setenv("SCAN_READER", "openai_compatible")
     monkeypatch.setenv("SCAN_BASE_URL", "http://localhost:11434/v1")
-    monkeypatch.setenv("SCAN_MODEL", "llama3.1")
+    monkeypatch.setenv("SCAN_MODEL", "llama3.2-vision")
     monkeypatch.setattr(ocr, "ocr_image", lambda p: OCR_RAW)
     seen = {}
     class Resp(io.BytesIO):
@@ -73,11 +72,15 @@ def test_openai_compatible_arranger_sends_text_only(monkeypatch):
         return Resp(json.dumps({"choices": [{"message": {"content": CLAUDE_STYLE}}]}).encode())
     import urllib.request
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    text, eng = ocr.read_image(Path("x.png"))
-    assert eng == "tesseract + ai-api rendezés" and CLAUDE_STYLE in text
+    p = Path(__file__).parent / "fixtures" / "_tiny.png"
+    p.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+    try:
+        text, eng = ocr.read_image(p)
+    finally:
+        p.unlink()
+    assert text == CLAUDE_STYLE and "képből" in eng
     assert seen["url"] == "http://localhost:11434/v1/chat/completions"
-    sent = json.dumps(seen["body"])
-    assert "image_url" not in sent and "base64" not in sent and "43,47 1 621,48" in sent
+    assert seen["body"]["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
 def test_data_location_detected_from_url():
@@ -93,8 +96,8 @@ def test_data_location_detected_from_url():
 def test_ai_not_called_when_ocr_rows_all_check_out(monkeypatch):
     monkeypatch.setenv("SCAN_READER", "claude")
     monkeypatch.setattr(ocr, "ocr_image", lambda p: CLAUDE_STYLE)
-    def never(t):
+    def never(p, t):
         raise AssertionError("AI must not be called")
-    monkeypatch.setattr(ocr, "claude_arrange", never)
+    monkeypatch.setattr(ocr, "claude_transcribe", never)
     text, eng = ocr.read_image(Path("x.png"))
     assert text == CLAUDE_STYLE and "nem kellett" in eng

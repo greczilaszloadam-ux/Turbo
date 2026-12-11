@@ -38,46 +38,50 @@ def _fix_year(date_tok: str) -> str:
 _FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1", "!": "1", "t": "1", "S": "5"})
 
 
-ARRANGE_PROMPT = (
-    "Az alábbi szöveg egy szkennelt magyar üzemanyagkártya-kivonat vagy számla helyi szövegfelismerésének (OCR) "
-    "nyers kimenete. A te feladatod csak a rendezés: a tranzakciós sorokat írd ki egységes formában, "
-    "soronként EGY tételt, ebben a sorrendben:\n"
-    "ÉÉÉÉ.HH.NN. kút rendszám termék mennyiség egységár összeg\n"
-    "Szabályok:\n"
-    "- Csak az OCR-szövegben szereplő számokat és szavakat használd. Ne számolj, ne becsülj, ne egészíts ki.\n"
-    "- A szétszakadt sorokat illeszd össze, az oszlopokat rakd a fenti sorrendbe. A számokban ne legyen ezres tagolás, a tizedesvessző maradjon.\n"
-    "- Részösszeg, végösszeg, átlag és előző időszaki sor NEM tétel, ezeket hagyd ki.\n"
-    "- Amit nem lehet egyértelműen egy tételhez rendelni, hagyd ki.\n"
-    "- Csak a rendezett sorokat add vissza, magyarázat nélkül."
+SCAN_PROMPT = (
+    "Ez egy szkennelt magyar üzleti dokumentum (számla vagy üzemanyagkártya-kivonat) képe. "
+    "Írd át a szövegét pontosan, soronként, ahogy a képen látod. Szabályok:\n"
+    "- Táblázatnál minden tételsort EGY sorba írj, ebben a sorrendben: dátum, kút, rendszám, termék, mennyiség, egységár, összeg.\n"
+    "- Számokban NE használj ezres tagolást (27016, nem 27 016); a tizedesvessző maradjon.\n"
+    "- Részösszeg, végösszeg, átlag és előző időszaki sor nem tétel: ezeket a tételsorok után, külön sorban írd.\n"
+    "- Ne számolj, ne javíts, ne egészíts ki, ne foglald össze. Amit nem tudsz elolvasni, hagyd ki.\n"
+    "- Csak az átírt szöveget add vissza, magyarázat nélkül."
 )
 
 
 def scan_reader() -> str:
     """SCAN_READER = tesseract (default) | claude | openai_compatible. Tesseract always reads
-    the image; a configured AI only arranges the OCR text (it never sees the image)."""
+    first; the configured AI reads the image only when some OCR row fails the cross-check."""
     import os
 
     v = os.environ.get("SCAN_READER", "tesseract").strip().lower()
     return v if v in ("tesseract", "claude", "openai_compatible") else "tesseract"
 
 
-def openai_compatible_arrange(text: str) -> str:
-    """Any OpenAI-compatible chat/completions endpoint (OpenAI, Gemini, Mistral, Ollama …); text only."""
+def _prompt(ocr_text: str) -> str:
+    return SCAN_PROMPT + "\n\nSegítségül a helyi szövegfelismerés (OCR) nyers kimenete, amely hibás lehet:\n" + ocr_text[:8000]
+
+
+def openai_compatible_transcribe(path: Path, ocr_text: str = "") -> str:
+    """Any OpenAI-compatible chat/completions endpoint with vision (OpenAI, Azure OpenAI v1,
+    Mistral, Google Gemini's compatible endpoint, local Ollama / LM Studio …)."""
+    import base64
     import json
     import os
     import urllib.request
 
     base = os.environ["SCAN_BASE_URL"].rstrip("/")
-    body = {"model": os.environ.get("SCAN_MODEL", ""), "messages": [
-        {"role": "system", "content": ARRANGE_PROMPT},
-        {"role": "user", "content": "OCR-SZÖVEG:\n" + text[:20000]}]}
+    media = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    url_img = f"data:{media};base64," + base64.standard_b64encode(path.read_bytes()).decode()
+    body = {"model": os.environ.get("SCAN_MODEL", ""), "messages": [{"role": "user", "content": [
+        {"type": "text", "text": _prompt(ocr_text)}, {"type": "image_url", "image_url": {"url": url_img}}]}]}
     headers = {"Content-Type": "application/json"}
     key = os.environ.get("SCAN_API_KEY", "")
     if key:
         headers["Authorization"] = f"Bearer {key}"
         headers["api-key"] = key  # Azure OpenAI accepts this header
     req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - URL from the user's own settings
+    with urllib.request.urlopen(req, timeout=90) as r:  # noqa: S310 - URL from the user's own settings
         raw = json.loads(r.read())
     content = raw["choices"][0]["message"]["content"]
     if isinstance(content, list):
@@ -85,62 +89,54 @@ def openai_compatible_arrange(text: str) -> str:
     return content or ""
 
 
-def claude_arrange(text: str) -> str:
-    """Claude arranges the OCR text; it does not see the image."""
+def claude_transcribe(path: Path, ocr_text: str = "") -> str:
+    """Claude reads the image. Every row is still cross-checked deterministically
+    (quantity × unit price = amount) by parse_scanned_fuel_text."""
+    import base64
     import os
 
     import anthropic
 
+    data = base64.standard_b64encode(path.read_bytes()).decode("utf-8")
+    media = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
     client = anthropic.Anthropic()
     resp = client.messages.create(
         model=os.environ.get("SCAN_MODEL", "claude-opus-5-5"),
         max_tokens=8000,
-        system=ARRANGE_PROMPT,
-        messages=[{"role": "user", "content": "OCR-SZÖVEG:\n" + text[:20000]}],
+        messages=[{"role": "user", "content": [
+            {"type": "image", "source": {"type": "base64", "media_type": media, "data": data}},
+            {"type": "text", "text": _prompt(ocr_text)},
+        ]}],
     )
     if resp.stop_reason == "refusal":
-        raise RuntimeError("Claude declined")
+        raise RuntimeError("Claude declined the transcription")
     return "".join(b.text for b in resp.content if b.type == "text")
 
 
-def grounded_rows(arranged: str, ocr_text: str) -> list[str]:
-    """Keep only arranged rows whose every number also occurs in the OCR text, so the AI
-    can reorder what OCR read but cannot add or change a value."""
-    blob = re.sub(r"\D", "", ocr_text)
-    rows = []
-    for line in arranged.splitlines():
-        line = line.strip().strip("`").strip()
-        if not _ROW.match(line):
-            continue
-        nums = [re.sub(r"\D", "", t) for t in re.findall(r"\d[\d.,]*", line)]
-        if all(n in blob for n in nums if n):
-            rows.append(line)
-    return rows
+def _score(text: str) -> tuple[int, int]:
+    rows = parse_scanned_fuel_text("x", text, 1)[0]
+    return sum(r.status == "extracted" for r in rows), len(rows)
 
 
 def read_image(path: Path) -> tuple[str, str]:
-    """Returns (text, engine). Tesseract always reads the image. The AI is asked only when some
-    OCR row failed the cross-check (or none was found); then it rearranges the OCR rows (grounded in the OCR numbers); on any failure, or if it finds fewer
-    rows than the plain OCR parse, the plain OCR text is used."""
+    """Returns (text, how it was read). Local Tesseract always reads first. If every row it
+    found passes the cross-check, that is the result (no wait, no cost). Otherwise the configured
+    AI reads the image itself, and its reading is used when more rows pass the cross-check."""
     text = ocr_image(path)
     reader = scan_reader()
+    ocr_score = _score(text)
     if reader == "tesseract":
-        return text, "tesseract"
-    fn, label = (claude_arrange, "claude") if reader == "claude" else (openai_compatible_arrange, "ai-api")
-    plain = parse_scanned_fuel_text("x", text, 1)[0]
-    if plain and all(r.status == "extracted" for r in plain):
-        return text, f"tesseract (minden sor ellenőrizve, {label} nem kellett)"  # no wait, no cost
+        return text, "helyi OCR"
+    if ocr_score[1] and ocr_score[0] == ocr_score[1]:
+        return text, "helyi OCR (minden sor ellenőrizve, AI nem kellett)"
+    fn, label = (claude_transcribe, "Claude") if reader == "claude" else (openai_compatible_transcribe, "AI")
     try:
-        rows = grounded_rows(fn(text), text)
+        ai_text = fn(path, text)
     except Exception as e:  # network, key, refusal: never lose the document
-        return text, f"tesseract ({label} hiba: {type(e).__name__})"
-    if not rows:
-        return text, f"tesseract ({label}: nem talált tételt)"
-    header = [ln for ln in text.splitlines() if not _ROW.match(ln.strip())]
-    arranged = "\n".join(header + rows)
-    if len(parse_scanned_fuel_text("x", arranged, 1)[0]) < len(plain):
-        return text, f"tesseract ({label}: kevesebb tétel, OCR-sorok maradtak)"
-    return arranged, f"tesseract + {label} rendezés"
+        return text, f"helyi OCR ({label} nem érhető el: {type(e).__name__})"
+    if ai_text.strip() and _score(ai_text) > ocr_score:
+        return ai_text, f"{label} a képből (a helyi OCR bizonytalan volt)"
+    return text, f"helyi OCR ({label} sem olvasott jobban)"
 
 
 def ocr_image(path: Path) -> str:

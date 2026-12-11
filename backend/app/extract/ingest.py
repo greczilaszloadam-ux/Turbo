@@ -38,7 +38,7 @@ class Ingested:
 _FILE_CACHE: dict[str, tuple] = {}
 _CACHE_LOCK = threading.Lock()
 _PDF_LOCK = threading.Lock()
-CACHE_VERSION = "1"
+CACHE_VERSION = "2"
 
 
 def _reader_signature() -> str:
