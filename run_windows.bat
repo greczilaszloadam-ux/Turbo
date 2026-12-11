@@ -1,6 +1,7 @@
 @echo off
 REM ESG-jelentes asszisztens inditasa Docker nelkul (Windows)
 REM Elofeltetel: Python 3.11+ (python.org). OCR-hez: Tesseract magyar nyelvvel (UB Mannheim).
+if "%PORT%"=="" set PORT=8000
 cd /d %~dp0backend
 set PY=python
 where python >nul 2>nul || set PY=py
@@ -12,9 +13,9 @@ set VPY=.venv\Scripts\python.exe
 echo Csomagok telepitese (elso inditaskor 1-3 perc)...
 %VPY% -m pip install -r requirements.txt || goto :err
 echo.
-echo Inditas... a bongeszo par masodperc mulva megnyilik: http://localhost:8000
-start "" cmd /c "timeout /t 6 >nul & start http://localhost:8000"
-%VPY% -m uvicorn app.web.main:app --port 8000
+echo Inditas... a bongeszo par masodperc mulva megnyilik: http://localhost:%PORT%
+start "" cmd /c "timeout /t 6 >nul & start http://localhost:%PORT%"
+%VPY% -m uvicorn app.web.main:app --port %PORT%
 goto :eof
 :err
 echo.

@@ -10,9 +10,18 @@ Magyar nyelvű webalkalmazás, amely egy kisvállalkozás számláiból és nyil
 docker compose up --build
 # majd: http://localhost:8000
 ```
-**Docker nélkül (Windows):** telepítsd a Pythont (python.org, „Add to PATH”), majd kattints duplán a `run_windows.bat` fájlra. Szkennelt dokumentumokhoz Tesseract kell magyar nyelvvel (UB Mannheim telepítő); ha a WeasyPrint nem tölthető be, a jelentés nyomtatható HTML-ként nyílik meg (Ctrl+P → PDF).
+**Docker nélkül (Windows):** telepítsd a Pythont (python.org, „Add to PATH”), majd kattints duplán a `run_windows.bat` fájlra (másik porton: `set PORT=8001` előtte). A fekete ablakot hagyd nyitva, bezárva a program leáll. Szkennelt dokumentumokhoz Tesseract kell magyar nyelvvel (UB Mannheim telepítő); ha a WeasyPrint nem tölthető be, a jelentés nyomtatható HTML-ként nyílik meg (Ctrl+P → PDF).
 
 Helyi nyílt nyelvi modellel (opcionális): `LLM_PROVIDER=ollama LLM_MODEL=llama3.1 docker compose --profile llm up --build`
+
+## AI-beállítások (⚙️ Beállítások)
+
+- **Motor:** legördülő lista (OpenAI, Claude, Gemini) + **＋ Hozzáadás** saját OpenAI-kompatibilis motorhoz (Mistral, Azure OpenAI, Ollama…).
+- **⚙ Setup:** API-kulcs rejtett mezőben (az oldal soha nem mutatja vissza), haladó végpontcím.
+- **Modell:** ajánlott lista, kulccsal a szolgáltató élő listája, vagy „Egyéb (saját név)”.
+- **Adatok helye** automatikusan a végpont címéből: *Helyi gép* / *EU-n belül* / *EU-n kívül*.
+- **Szkennelt dokumentum:** először mindig a helyi OCR (Tesseract, magyar) olvas, és minden sort ellenőriz (mennyiség × egységár = összeg). Az AI-t csak akkor hívja, ha egy sor nem stimmel; ekkor az AI a képből olvas, és az olvasata csak akkor kerül be, ha több sora megy át az ellenőrzésen. Bekapcsolt AI-nál a bizonytalan oldalak képe a szolgáltatóhoz kerül, és a hívás költséggel járhat.
+- **Gyorsítótár:** a már kiolvasott fájlokat a program megjegyzi (munkaterület `cache` mappája), új feltöltés vagy megválaszolt kérdés után csak az új fájlt olvassa; a fájlok párhuzamosan futnak.
 
 ## Használat
 1. **Új cég** → cégnév, azonosító (04), a cég mappája ZIP-ben (vagy a fájlok egyenként).
@@ -28,7 +37,7 @@ python vendor/ellenorzo.py kimenet.json          # hivatalos formátum-ellenőrz
 ```
 `valaszok.json` példa: `{"T03": false, "C01": 0, "C02": 0, "P01": true, "P02": false, "P03": true, "P04": true, "P05": false, "P06": false}`
 
-**Használati útmutató:** [docs/HASZNALATI_UTMUTATO.pdf](docs/HASZNALATI_UTMUTATO.pdf), az appban a fejlécben is letölthető.
+**Használati útmutató:** [docs/HASZNALATI_UTMUTATO.pdf](docs/HASZNALATI_UTMUTATO.pdf), az appban a fejlécben is letölthető (mindig a legfrissebb változat). Egy nehezen olvasható próbadokumentum: [docs/minta_06](docs/minta_06/README.md).
 
 ## Bónuszfunkciók
 
@@ -61,7 +70,8 @@ docs/        requirements, architecture, DB, API, methodology, traceability, tes
 ```
 
 ### Data protection
-- Default `LLM_PROVIDER=none`: nothing leaves the machine (rule parsers + local OCR).
+- Default `LLM_PROVIDER=none` and AI reading off: nothing leaves the machine (rule parsers + local OCR).
+- Scanned pages: Tesseract first; only if a row fails the quantity × price = amount check is the image sent to the configured AI engine (settings page), and its reading is used only if more rows pass the same check.
 - With an external provider the UI shows a permanent banner that document text goes to a third party (or EU provider if `LLM_DATA_LOCATION=eu`).
 - LLM output is stored only as a reviewable suggestion; it never enters the calculation.
 - Uploads: extension + magic-byte check, 20 MB limit, ZIP path sanitisation, served only through the app.

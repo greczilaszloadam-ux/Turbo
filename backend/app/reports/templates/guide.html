@@ -18,7 +18,7 @@ ol li, ul li { margin-bottom: 3pt; }
 
 <h2>1. Indítás</h2>
 <table>
-<tr><td class="k">Windows</td><td>Kattintson duplán a <b>run_windows.bat</b> fájlra. Első indításkor telepíti a szükséges csomagokat (néhány perc), majd megnyitja a böngészőt a <b>http://localhost:8000</b> címen. A parancsablakot hagyja nyitva, amíg dolgozik.</td></tr>
+<tr><td class="k">Windows</td><td>Kattintson duplán a <b>run_windows.bat</b> fájlra (vagy az asztali <b>„ESG asszisztens”</b> ikonra, ha létrehozta). Első indításkor telepíti a szükséges csomagokat (néhány perc), majd megnyitja a böngészőt a <b>http://localhost:8000</b> címen. A fekete parancsablakot hagyja nyitva, amíg dolgozik: bezárva a program leáll. Másik porton is indítható: <b>set PORT=8001</b>, majd run_windows.bat.</td></tr>
 <tr><td class="k">Docker</td><td>A program mappájában: <b>docker compose up --build</b>, majd böngészőben: http://localhost:8000.</td></tr>
 <tr><td class="k">Szkennelt dokumentumok</td><td>A képként beolvasott számlákhoz a Tesseract szövegfelismerő kell (Windowson a UB Mannheim telepítő). A magyar nyelvi adat a programmal együtt érkezik.</td></tr>
 </table>
@@ -38,7 +38,7 @@ ol li, ul li { margin-bottom: 3pt; }
 <li>Elfogadott fájlok: PDF, JPG, PNG, XLSX, valamint a cégadatokat tartalmazó JSON. Egy fájl legfeljebb 20 MB lehet. A nem odaillő fájlokat a program kihagyja, és jelzi.</li>
 <li>A cég nevét a cégadatokból automatikusan kitölti; a „Beállítások” alatt felülírhatja, és itt adható meg a gépi azonosító (pl. <b>04</b>) is.</li>
 <li>A <i>tulajdonosi_valaszok.md</i> fájlt a program szándékosan nem olvassa be: ezekre a kérdésekre Önnek kell válaszolnia (lásd 4. pont).</li>
-<li>A feldolgozás néhány másodperc, szkennelt dokumentumnál fél–egy perc is lehet.</li>
+<li>A feldolgozás néhány másodperc. A program megjegyzi a már kiolvasott fájlokat: új fájl feltöltésekor vagy egy kérdés megválaszolásakor csak az új fájlt olvassa be, a többit nem. Ha szkennelt dokumentumnál az AI-olvasásra is szükség van, az képenként fél–másfél perc lehet.</li>
 </ul>
 
 <h2>4. Kérdések (Kérdések fül)</h2>
@@ -81,18 +81,39 @@ ol li, ul li { margin-bottom: 3pt; }
 </table>
 <p>A Napló fülön minden feltöltés, válasz, javítás és letöltés időrendben látható.</p>
 
-<h2>9. Adatvédelem és mesterséges intelligencia</h2>
+<h2>9. Beállítások: AI-motor és modell</h2>
+<p>A fejlécben a <b>⚙️ Beállítások</b> menüben:</p>
+<table>
+<tr><td class="k">AI-olvasás kapcsoló</td><td>Kikapcsolva csak a helyi szövegfelismerő (Tesseract) olvas, semmi nem hagyja el a gépet. Bekapcsolva az AI-t csak akkor hívjuk, ha a helyi olvasás bizonytalan (lásd lent).</td></tr>
+<tr><td class="k">Motor</td><td>Legördülő lista: <b>OpenAI</b>, <b>Claude</b>, <b>Gemini</b>. A <b>＋ Hozzáadás</b> gombbal saját motor vehető fel (névvel, címmel, modellel, kulccsal), például Mistral, Azure OpenAI vagy helyi Ollama.</td></tr>
+<tr><td class="k">Setup</td><td>A motor melletti <b>⚙ Setup</b> gomb ablakában adható meg az API-kulcs. A kulcs rejtve marad, az oldal soha nem jeleníti meg (a végét sem), csak azt, hogy „✓ Kulcs beállítva”. A „Haladó” részben a végpont címe is átírható (pl. EU-s OpenAI: https://eu.api.openai.com/v1). Itt törölhető a kulcs, illetve a saját motor.</td></tr>
+<tr><td class="k">Modell</td><td>Kulcs nélkül ajánlott modellek közül választhat; kulccsal a lista élőben a szolgáltatótól jön. Az „Egyéb (saját név)” lehetőséggel bármilyen modellnév megadható.</td></tr>
+<tr><td class="k">Adatok helye</td><td>A program a végpont címéből automatikusan felismeri és címkével mutatja: <b>Helyi gép</b> (localhost, belső hálózat), <b>EU-n belül</b> (pl. eu.api.openai.com, Mistral, EU-régiós Azure/Google) vagy <b>EU-n kívül</b> (minden más; ismeretlen címnél a szigorúbb figyelmeztetés).</td></tr>
+</table>
+
+<h3>Hogyan olvassa a szkennelt dokumentumot?</h3>
+<ol>
+<li>Először mindig a <b>helyi OCR</b> (Tesseract, magyar modellel) olvas.</li>
+<li>Minden tankolási sort ellenőrzünk: <b>mennyiség × egységár = összeg</b>. Ha minden sor stimmel, kész: nincs AI-hívás, nincs várakozás, nincs költség.</li>
+<li>Ha valamelyik sor nem stimmel (vagy a számlán nincs kiolvasható mennyiség) és az AI-olvasás be van kapcsolva, a beállított AI megkapja a <b>képet</b> és segítségül az OCR-szöveget, és kiolvassa az adatot.</li>
+<li>Az AI olvasatát csak akkor használjuk, ha több sora megy át ugyanazon az ellenőrzésen; különben az OCR eredménye marad. Ha az AI nem érhető el, az OCR eredménye marad, és a program legközelebb újra megpróbálja.</li>
+</ol>
+<p class="muted">A Dokumentumok fülön minden fájlnál látszik, hogyan olvastuk: pl. „helyi OCR (minden sor ellenőrizve, AI nem kellett)” vagy „AI a képből (a helyi OCR bizonytalan volt)”.</p>
+
+<h2>10. Adatvédelem és költség</h2>
 <ul>
-<li>A program <b>teljesen a saját gépén fut</b>; alapbeállításban egyetlen dokumentum sem hagyja el a gépet.</li>
-<li>Minden számot determinisztikus számítómotor állít elő, rögzített tényezőfájlból. <b>Nyelvi modell nem számol</b>, és nem ad tényezőt.</li>
-<li>A <b>Beállítások</b> menüben (fejléc) választható, hogy a szkennelt dokumentumokat a helyi szövegfelismerő vagy a Claude (Anthropic API) vagy bármely OpenAI-kompatibilis AI-szolgáltató (OpenAI, Azure OpenAI, Mistral, Gemini, helyi Ollama) olvassa; itt adható meg és módosítható az API-kulcs, és itt kapcsolható a sötét nézet. Claude választásakor a szkennelt oldalak képe az Anthropichoz kerül, ezt a felület tetején figyelmeztetés jelzi; ha a Claude nem érhető el, a program a helyi olvasóra vált.</li>
-<li>Nyelvi modell opcionálisan beköthető (helyi Ollama, EU-s vagy más szolgáltató); csak javaslatot tehet a dokumentumok értelmezésére. Ha adat külső szolgáltatóhoz kerülne, ezt a felület tetején egy figyelmeztető sáv mindig jelzi.</li>
+<li>A program <b>teljesen a saját gépén fut</b>; alapbeállításban (AI kikapcsolva) egyetlen dokumentum sem hagyja el a gépet.</li>
+<li>Minden számot determinisztikus számítómotor állít elő, rögzített tényezőfájlból. <b>Az AI nem számol</b>, és nem ad tényezőt; csak kiolvassa a képet.</li>
+<li>Bekapcsolt AI-olvasásnál a <b>bizonytalan szkennelt oldalak képe</b> a kiválasztott szolgáltatóhoz kerül (EU-n kívüli szolgáltatónál is). Ezt a felület tetején figyelmeztető sáv mindig jelzi.</li>
+<li>Az AI-hívás a saját API-kulcsával történik, és <b>költséggel járhat</b>. Egy már kiolvasott fájlt a program nem küld újra, kivéve ha az AI-motort vagy a modellt megváltoztatja.</li>
+<li>A kulcsokat csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerülnek.</li>
 </ul>
 
-<h2>10. Ha valami nem működik</h2>
+<h2>11. Ha valami nem működik</h2>
 <table>
 <tr><td class="k">Nem nyílik meg az oldal</td><td>Ellenőrizze, hogy a run_windows.bat ablaka nyitva van-e, és nincs-e benne hibaüzenet. Indítsa újra.</td></tr>
-<tr><td class="k">Szkennelt számla nem olvasható</td><td>Telepítse a Tesseractet (1. pont), majd töltse fel újra a dokumentumot.</td></tr>
+<tr><td class="k">Szkennelt számla nem olvasható</td><td>Telepítse a Tesseractet (1. pont), majd töltse fel újra a dokumentumot. Ha a Dokumentumok fülön „angol modellel olvasva” figyelmeztetés látszik, a magyar OCR-modell nem töltődött be: ellenőrizze, hogy a backend\tessdata\hun.traineddata fájl megvan-e.</td></tr>
+<tr><td class="k">Lassú feltöltés</td><td>Szkennelt dokumentumnál a várakozást többnyire az AI-olvasás okozza. Ha nem kell, kapcsolja ki a Beállításokban; a helyi OCR néhány másodperc.</td></tr>
 <tr><td class="k">Hiányzik egy mutató</td><td>Nézze meg a Kérdések fület és a piros jelzésű eltéréseket: többnyire egy válasz vagy egy hiányzó dokumentum pótolja.</td></tr>
 <tr><td class="k">Régi kinézet frissítés után</td><td>Frissítse a böngészőt a Ctrl+F5 billentyűkkel.</td></tr>
 </table>
