@@ -1,0 +1,21 @@
+{
+  "cegnev": "Tiszaút Trans Kft.",
+  "szekhely": "5000 Szolnok, Kamionos út 31.",
+  "adoszam": "99304941-2-16 (fiktív)",
+  "jogi_forma": "Korlátolt felelősségű társaság",
+  "alapitas_datuma": "2011-02-20",
+  "fo_tevekenyseg_teaor08": "4941 – Közúti áruszállítás",
+  "orszag": "Magyarország",
+  "targyev": 2025,
+  "netto_arbevetel_mft": 642.0,
+  "merlegfoosszeg_mft": 905.3,
+  "telephelyek": [
+    {
+      "cim": "5000 Szolnok, Kamionos út 31.",
+      "tipus": "székhely és telephely",
+      "osszterulet_m2": 9800,
+      "burkolt_beepitett_terulet_m2": 7600
+    }
+  ],
+  "megjegyzes": "Fiktív cég, kizárólag az MKIK AI hackaton céljára."
+}

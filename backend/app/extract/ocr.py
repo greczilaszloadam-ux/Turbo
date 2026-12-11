@@ -1,0 +1,147 @@
+"""OCR for scanned documents (Tesseract, Hungarian model, runs locally).
+
+Fuel-card statement rows are reconstructed from OCR text and cross-checked:
+quantity × unit price must equal the printed amount (±1 Ft). OCR often drops the
+decimal comma and reads the unit 'l' as '1', so the quantity is taken as
+amount / unit price (2 decimals) and accepted with high confidence only when it
+agrees with one of the readings of the OCR quantity token.
+"""
+from __future__ import annotations
+
+import re
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+from .models import Record, parse_hu_date
+from .pdf_parsers import FUEL_PRODUCTS, NON_FUEL_PATTERNS
+
+_ROW = re.compile(r"^\W*([12][0O]\d{2}\.\s?[\dOBDSIl]{2}\.\s?[\dOBDSIl]{2}\.?)\s+(.*)$")
+_DATEFIX = str.maketrans({"O": "0", "D": "0", "B": "8", "S": "5", "I": "1", "l": "1"})
+_PLATE = re.compile(r"([A-Z]{2,5})[-.:,]?\s?(\d{3})\b")
+_FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1", "!": "1", "t": "1", "S": "5"})
+
+
+def ocr_image(path: Path) -> str:
+    import pytesseract
+    from PIL import Image, ImageOps
+
+    im = Image.open(path)
+    g = ImageOps.grayscale(im)
+    if g.width < 1600:
+        g = g.resize((g.width * 2, g.height * 2), Image.LANCZOS)
+    g = g.point(lambda x: 255 if x > 150 else 0)
+    return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
+
+
+def _digits(tok: str) -> str:
+    return re.sub(r"\D", "", tok.translate(_FIX))
+
+
+def _qty_candidates(tok: str) -> list[Decimal]:
+    raw = tok.strip("\"'()[]—–- ")
+    out: list[Decimal] = []
+    for s in {raw, raw[:-1] if raw[-1:] in "1lIt!|" else raw} if raw else set():
+        d = _digits(s)
+        if d:
+            out.append(Decimal(d) / 100)
+    return out
+
+
+def parse_scanned_fuel_text(rel: str, text: str, page: int) -> tuple[list[Record], int | None]:
+    """Returns rows and the declared transaction count. A printed control total, if present,
+    is stored on every row as 'ocr_control_total' so the validator can compare sums."""
+    declared = None
+    total = None
+    mt = re.search(r"végösszege[^:]*:\s*([\d \u00a0.]+)\s*Ft", text)
+    if mt:
+        total = Decimal(re.sub(r"\D", "", mt.group(1)))
+    m = re.search(r"Tranzakciók száma\D{0,5}(\d+)", text)
+    if m:
+        declared = int(m.group(1))
+    out: list[Record] = []
+    for line in text.splitlines():
+        rm = _ROW.match(line.strip())
+        if not rm:
+            continue
+        rest = rm.group(2)
+        pm = _PLATE.search(rest.replace("—", " ").replace("\"", " "))
+        if not pm:
+            continue
+        after = rest[pm.end():]
+        low = after.lower()
+        product_word = re.sub(r"[^a-záéíóöőúüű0-9 ]", " ", low).split()
+        product = product_word[0] if product_word else ""
+        # numeric tokens after the product
+        toks = [t for t in re.split(r"[\s—–]+", after) if len(_digits(t)) >= 3]
+        if len(toks) < 2:
+            continue
+        p_tok, a_tok = toks[-2], toks[-1]
+        q_tok = toks[-3] if len(toks) >= 3 else ""
+        try:
+            pd_ = _digits(p_tok)
+            amount = Decimal(_digits(a_tok))
+        except Exception:
+            continue
+        cands = [pd_] + ([pd_[:i] + pd_[i + 1:] for i in range(len(pd_))] if len(pd_) > 5 else [])
+        prices = [Decimal(c) / 100 for c in cands if c and Decimal(c) > 0]
+        qcands = _qty_candidates(q_tok) if q_tok else []
+        price, qty, agrees = None, None, False
+        for pr in prices:
+            q = (amount / pr).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if any(abs(c - q) <= Decimal("0.011") for c in qcands):
+                price, qty, agrees = pr, q, True
+                break
+        if price is None:
+            plausible = [pr for pr in prices if Decimal(100) <= pr <= Decimal(2000)]
+            if not plausible:
+                continue
+            price = plausible[0]
+            qty = (amount / price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        p = product
+        if p.startswith("adb") or any(x[:5] in p for x in NON_FUEL_PATTERNS):
+            fuel = None
+        elif p.startswith(("gáz", "gaz", "gáx")) or "olaj" in p:
+            fuel = "diesel"
+        elif p.startswith("benz"):
+            fuel = "petrol"
+        else:
+            fuel = next((v for k, v in FUEL_PRODUCTS.items() if k[:4] in p), None)
+        non_fuel = fuel is None
+        out.append(
+            Record(
+                kind="fuel_txn",
+                document=rel,
+                page=page,
+                source_text=f"OCR: {line.strip()}",
+                data={
+                    "date": parse_hu_date(rm.group(1).translate(_DATEFIX)),
+                    "plate": f"{pm.group(1)[-3:]}-{pm.group(2)}",
+                    "product": product,
+                    "fuel": None if non_fuel else fuel,
+                    "non_fuel": non_fuel,
+                    "quantity": qty,
+                    "unit": "l",
+                    "ocr_unit_price": price,
+                    "ocr_amount": amount,
+                    "ocr_qty_token": q_tok,
+                    "ocr_control_total": total,
+                },
+                extractor="ocr+rule:fuel_v1",
+                confidence=0.95 if agrees else 0.6,
+                status="extracted" if agrees else "needs_review",
+            )
+        )
+    # OCR can garble the year (2075 for 2025): align to the statement's majority year/month
+    if out:
+        from collections import Counter
+        ym = Counter((r.data["date"].year, r.data["date"].month) for r in out).most_common(1)[0][0]
+        for r in out:
+            d = r.data["date"]
+            if (d.year, d.month) != ym:
+                try:
+                    r.data["date"] = d.replace(year=ym[0], month=ym[1])
+                    r.data["ocr_date_fixed"] = str(d)
+                    r.status = "needs_review"
+                except ValueError:
+                    pass
+    return out, declared

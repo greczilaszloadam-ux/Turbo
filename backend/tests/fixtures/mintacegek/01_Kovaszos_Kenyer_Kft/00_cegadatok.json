@@ -1,0 +1,21 @@
+{
+  "cegnev": "Kovászos Kenyér Kft.",
+  "szekhely": "6000 Kecskemét, Sütőház utca 14.",
+  "adoszam": "99100071-2-03 (fiktív)",
+  "jogi_forma": "Korlátolt felelősségű társaság",
+  "alapitas_datuma": "2009-04-15",
+  "fo_tevekenyseg_teaor08": "1071 – Kenyér; friss pékáru gyártása",
+  "orszag": "Magyarország",
+  "targyev": 2025,
+  "netto_arbevetel_mft": 312.4,
+  "merlegfoosszeg_mft": 188.0,
+  "telephelyek": [
+    {
+      "cim": "6000 Kecskemét, Sütőház utca 14.",
+      "tipus": "székhely és telephely",
+      "osszterulet_m2": 1850,
+      "burkolt_beepitett_terulet_m2": 1420
+    }
+  ],
+  "megjegyzes": "Fiktív cég, kizárólag az MKIK AI hackaton céljára."
+}

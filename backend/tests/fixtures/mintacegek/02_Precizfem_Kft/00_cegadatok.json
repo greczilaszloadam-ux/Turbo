@@ -1,0 +1,21 @@
+{
+  "cegnev": "Precízfém Kft.",
+  "szekhely": "8000 Székesfehérvár, Esztergályos út 7.",
+  "adoszam": "99200562-2-07 (fiktív)",
+  "jogi_forma": "Korlátolt felelősségű társaság",
+  "alapitas_datuma": "2003-09-01",
+  "fo_tevekenyseg_teaor08": "2562 – Fémmegmunkálás",
+  "orszag": "Magyarország",
+  "targyev": 2025,
+  "netto_arbevetel_mft": 784.9,
+  "merlegfoosszeg_mft": 612.5,
+  "telephelyek": [
+    {
+      "cim": "8000 Székesfehérvár, Esztergályos út 7.",
+      "tipus": "székhely és telephely",
+      "osszterulet_m2": 6200,
+      "burkolt_beepitett_terulet_m2": 4300
+    }
+  ],
+  "megjegyzes": "Fiktív cég, kizárólag az MKIK AI hackaton céljára."
+}
