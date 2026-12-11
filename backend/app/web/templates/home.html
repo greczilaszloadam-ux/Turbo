@@ -3,7 +3,7 @@
 <p class="muted">Húzza be a cég 2025-ös számláit és nyilvántartásait – akár az egész mappát egyben. Az eszköz kiolvassa belőlük az adatokat, kiszámolja a VSME alapmodul mutatóit, rákérdez arra, ami a dokumentumokból nem derül ki, és elkészíti a jelentést, a beszállítói kérdőívet és a gépi beadandó fájlt. Minden szám mellett látja, melyik dokumentumból és milyen képlettel jött. Első használat előtt érdemes átfutni a <a href="/utmutato.pdf">📘 használati útmutatót</a>.</p>
 <div class="drop" id="drop" style="padding:60px 20px;cursor:pointer">
   <div style="font-size:42px">📂</div>
-  <p style="font-size:18px;margin:6px 0"><b>Húzza ide a cég mappáját vagy fájljait</b></p>
+  <p style="font-size:18px;margin:6px 0"><b>Húzza ide a cég mappáját vagy fájljait</b></p><p class="small muted" style="margin:0">Több cég mappáját is behúzhatja egyszerre: mindegyiket felismerjük, és külön cégként dolgozzuk fel.</p>
   <p class="small muted">Mappa, ZIP, PDF, JPG, PNG, XLS, XLSX, cégadatok JSON – vegyesen is. A fájlok ezen a gépen maradnak.</p>
   <p class="small muted" id="status"></p>
 </div>
@@ -11,6 +11,7 @@
 <div class="grid" style="margin-top:8px"><label>Cégnév (üresen hagyva a cégadatokból veszi)<input type="text" id="name"></label>
 <label>Cégazonosító a gépi formátumhoz<select id="ceg"><option>04</option><option>01</option><option>02</option><option>03</option></select></label></div></details>
 <input type="file" id="pick" webkitdirectory multiple style="display:none">
+{% if request.query_params.get("uj") %}<div class="note ok">{{ request.query_params.get("uj") }} külön cég mappáját ismertük fel; mindegyiket külön dolgoztuk fel. Az Ügyfeleim táblában nyithatók meg.</div>{% endif %}
 {% if request.query_params.get("torolve") %}<div class="note ok">A cég és minden adata törölve.</div>{% endif %}
 {% if workspaces %}<h2>Ügyfeleim (tanácsadói nézet)</h2><p class="small muted">Minden feldolgozott cég egy helyen, a legfontosabb számokkal.</p><table><tr><th>Cég</th><th>Azon.</th><th class="num">Scope 1+2 (tCO2e)</th><th class="num">Energia (MWh)</th><th class="num">Megújuló (%)</th><th class="num">Létszám</th><th>Teendő</th><th>Létrehozva</th><th></th></tr>
 {% for w in workspaces %}{% set s = w.summary or {} %}<tr><td><a href="/c/{{ w.id }}">{{ w.name }}</a></td><td>{{ w.ceg }}</td><td class="num">{{ fmt('G03', s.G03) if s.G03 else '–' }}</td><td class="num">{{ fmt('E08', s.E08) if s.E08 else '–' }}</td><td class="num">{{ fmt('E11', s.E11) if s.E11 else '–' }}</td><td class="num">{{ s.M01 or '–' }}</td><td class="small">{% if s.questions %}<span class="b missing">{{ s.questions }} kérdés</span>{% elif s %}<span class="b validated">kész</span>{% else %}–{% endif %}{% if s.findings %} <span class="b needs_review">{{ s.findings }} eltérés</span>{% endif %}</td><td class="small">{{ w.created[:16]|replace('T',' ') }}</td><td><form method="post" action="/c/{{ w.id }}/torles" onsubmit="return confirm('Biztosan törli: {{ w.name|replace("'", "") }}? A feltöltött dokumentumok, a válaszok és a napló véglegesen törlődnek, és nem állíthatók vissza.')" style="margin:0"><button class="btn" title="Cég törlése" style="background:#fff;color:#b42318;border:1px solid #f1b4ae;padding:4px 10px">🗑 Törlés</button></form></td></tr>{% endfor %}</table>{% endif %}

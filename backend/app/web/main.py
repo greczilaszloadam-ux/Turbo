@@ -4,6 +4,8 @@ from __future__ import annotations
 import io
 import json
 import mimetypes
+import zipfile
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -57,14 +59,42 @@ def home(request: Request):
     return templates.TemplateResponse(request, "home.html", {"request": request, "workspaces": list_workspaces()})
 
 
-@app.post("/ceg")
-async def new_company(request: Request, name: str = Form(""), ceg: str = Form("04"), files: list[UploadFile] = File(...)):
+def _company_roots(names: list[str]) -> list[str]:
+    """Folders that look like one company each: they hold 00_cegadatok.json or a szamlak/ folder."""
+    roots: set[str] = set()
+    for n in names:
+        parts = n.replace("\\", "/").split("/")
+        if parts[-1].lower() == "00_cegadatok.json" and len(parts) > 1:
+            roots.add("/".join(parts[:-1]))
+        elif "szamlak" in [x.lower() for x in parts[:-1]]:
+            i = [x.lower() for x in parts].index("szamlak")
+            if i > 0:
+                roots.add("/".join(parts[:i]))
+    # keep only outermost-distinct roots (no root inside another)
+    return sorted(r for r in roots if not any(o != r and r.startswith(o + "/") for o in roots))
+
+
+def _expand_multi_zip(items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+    """A single ZIP holding several company folders is unpacked so it can be split."""
+    if len(items) != 1 or not items[0][0].lower().endswith(".zip"):
+        return items
+    try:
+        with zipfile.ZipFile(io.BytesIO(items[0][1])) as z:
+            names = [i.filename for i in z.infolist() if not i.is_dir()]
+            if len(_company_roots(names)) < 2 or sum(i.file_size for i in z.infolist()) > 500 * 1024 * 1024:
+                return items
+            return [(n, z.read(n)) for n in names]
+    except zipfile.BadZipFile:
+        return items
+
+
+def _create_company(items: list[tuple[str, bytes]], name: str, ceg: str):
     ws = create_workspace(name.strip() or "Új cég", ceg)
-    errors = []
+    errors: list[str] = []
     stored: list[str] = []
-    for f in files:
+    for fn, data in items:
         try:
-            stored += ws.add_upload(f.filename or "fajl", await f.read())
+            stored += ws.add_upload(fn or "fajl", data)
         except ValueError as e:
             errors.append(str(e))
     ws._strip_common_prefix(stored)  # a dropped folder "04_Ceg/…" behaves like its contents
@@ -74,11 +104,31 @@ async def new_company(request: Request, name: str = Form(""), ceg: str = Form("0
         st["name"] = prof.get("cegnev") or (stored[0].split("/")[0] if stored and "/" in stored[0] else "Új cég")
     if errors:
         st["upload_errors"] = errors
-    ws.audit(st, "feltöltés", {"files": [f.filename for f in files], "errors": errors})
+    ws.audit(st, "feltöltés", {"files": [fn for fn, _ in items], "errors": errors})
     ws.save(st)
+    return ws
+
+
+@app.post("/ceg")
+async def new_company(request: Request, name: str = Form(""), ceg: str = Form("04"), files: list[UploadFile] = File(...)):
+    items = [(f.filename or "fajl", await f.read()) for f in files]
+    items = _expand_multi_zip(items)
+    roots = _company_roots([fn for fn, _ in items])
+    if len(roots) >= 2:
+        # Several company folders dropped at once: one workspace each.
+        made = []
+        for root in roots:
+            pre = root + "/"
+            part = [(fn.replace("\\", "/")[len(pre):], data) for fn, data in items if fn.replace("\\", "/").startswith(pre)]
+            code = re.match(r"(0[1-4])[_ -]", root.split("/")[-1])
+            made.append(_create_company(part, "", code.group(1) if code else ceg))
+        url = f"/?uj={len(made)}"
+    else:
+        ws = _create_company(items, name, ceg)
+        url = f"/c/{ws.id}"
     if request.headers.get("x-requested-with") == "fetch":
-        return {"url": f"/c/{ws.id}"}
-    return RedirectResponse(f"/c/{ws.id}", status_code=303)
+        return {"url": url}
+    return RedirectResponse(url, status_code=303)
 
 
 @app.post("/c/{wid}/upload")

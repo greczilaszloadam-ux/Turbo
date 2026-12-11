@@ -90,3 +90,26 @@ def test_delete_company(tmp_path, monkeypatch):
     assert "Törlendő Kft." not in c.get("/").text
     assert c.post(f"/c/{ws.id}/torles").status_code == 404
     assert c.post("/c/..%2F..%2Fetc/torles").status_code == 404
+
+
+def test_several_company_folders_in_one_drop(tmp_path, monkeypatch):
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from app.web import store
+    from app.web.main import app
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    fx = Path(__file__).parent / "fixtures"
+    folders = [fx / "mintacegek" / "01_Kovaszos_Kenyer_Kft", fx / "mintacegek" / "02_Precizfem_Kft",
+               fx / "tesztceg_05" / "05_Teszt_Otos_Kft"]
+    files = []
+    for d in folders:  # as the browser sends a drop of three folders: "<folder>/<sub>/<file>"
+        for p in sorted(d.rglob("*")):
+            if p.is_file():
+                files.append(("files", (f"{d.name}/{p.relative_to(d).as_posix()}", p.read_bytes())))
+    r = TestClient(app).post("/ceg", data={"ceg": "04"}, files=files, headers={"X-Requested-With": "fetch"})
+    assert r.json()["url"] == "/?uj=3"
+    made = {w["name"]: w["ceg"] for w in store.list_workspaces()}
+    assert made == {"Kovászos Kenyér Kft.": "01", "Precízfém Kft.": "02", "Teszt Ötös Kft.": "04"}
+    for w in store.list_workspaces():  # each workspace holds only its own documents, at top level
+        docs = store.get_workspace(w["id"]).docs
+        assert (docs / "00_cegadatok.json").exists() and (docs / "szamlak").is_dir()
