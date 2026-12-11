@@ -404,17 +404,28 @@ def delete_company(wid: str):
     return RedirectResponse("/?torolve=1", status_code=303)
 
 
+LOCATION_LABEL = {"local": "Helyi gép", "eu": "EU-n belül", "third_party": "EU-n kívül"}
+
+
 @app.get("/beallitasok", response_class=HTMLResponse)
 def settings_page(request: Request):
-    return templates.TemplateResponse(request, "settings.html", {"request": request, "s": user_settings.load(),
-                                      "masked": user_settings.masked_key(), "masked2": user_settings.masked_key("SCAN_API_KEY"),
-                                      "detected": detect_location(user_settings.load()["SCAN_BASE_URL"])})
+    s = user_settings.load()
+    return templates.TemplateResponse(request, "settings.html", {
+        "request": request, "s": s, "engines": user_settings.public_engines(), "location_label": LOCATION_LABEL,
+        "masked": user_settings.masked_key(), "masked2": user_settings.masked_key("SCAN_API_KEY"),
+        "detected": detect_location(s["SCAN_BASE_URL"])})
 
 
 @app.post("/beallitasok")
-def settings_save(SCAN_READER: str = Form("tesseract"), SCAN_MODEL: str = Form(""), ANTHROPIC_API_KEY: str = Form(""),
+def settings_save(SCAN_READER: str = Form(""), SCAN_MODEL: str = Form(""), ANTHROPIC_API_KEY: str = Form(""),
                   torol_kulcs: str = Form(""), SCAN_BASE_URL: str = Form(""), SCAN_API_KEY: str = Form(""),
-                  torol_kulcs2: str = Form(""), SCAN_DATA_LOCATION: str = Form("auto")):
+                  torol_kulcs2: str = Form(""), SCAN_DATA_LOCATION: str = Form("auto"),
+                  AI_ENGINE: str = Form(""), AI_ENABLED: str = Form("")):
+    if AI_ENGINE:  # the engine picker
+        eid = AI_ENGINE if AI_ENGINE in {e["id"] for e in user_settings.public_engines()} else "claude"
+        user_settings.save({"AI_ENGINE": eid, "AI_ENABLED": "1" if AI_ENABLED else ""})
+        return RedirectResponse("/beallitasok?mentve=1", status_code=303)
+    # older form fields (scripts, tests)
     reader = SCAN_READER if SCAN_READER in ("tesseract", "claude", "openai_compatible") else "tesseract"
     base = SCAN_BASE_URL.strip()
     if base and not re.match(r"^https?://[^\s]+$", base):
@@ -427,6 +438,38 @@ def settings_save(SCAN_READER: str = Form("tesseract"), SCAN_MODEL: str = Form("
         elif val.strip():
             new[field] = val.strip()
     user_settings.save(new)
+    return RedirectResponse("/beallitasok?mentve=1", status_code=303)
+
+
+@app.post("/beallitasok/motor")
+def engine_add(name: str = Form(...), url: str = Form(...), model: str = Form(""), key: str = Form("")):
+    if not name.strip():
+        raise HTTPException(400, "Adj nevet a motornak.")
+    try:
+        eid = user_settings.save_engine(None, name=name, url=url, model=model, key=key)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    user_settings.save({"AI_ENGINE": eid, "AI_ENABLED": "1"})
+    return RedirectResponse("/beallitasok?mentve=1", status_code=303)
+
+
+@app.post("/beallitasok/motor/{eid}")
+def engine_setup(eid: str, url: str = Form(""), model: str = Form(""), key: str = Form(""), torol_kulcs: str = Form("")):
+    try:
+        user_settings.save_engine(eid, url=url or None, model=model, key=key, clear_key=bool(torol_kulcs))
+    except KeyError:
+        raise HTTPException(404, "Nincs ilyen motor")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return RedirectResponse("/beallitasok?mentve=1", status_code=303)
+
+
+@app.post("/beallitasok/motor/{eid}/torles")
+def engine_delete(eid: str):
+    try:
+        user_settings.delete_engine(eid)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     return RedirectResponse("/beallitasok?mentve=1", status_code=303)
 
 

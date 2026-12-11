@@ -1,54 +1,124 @@
 {% extends "base.html" %}{% block body %}
-<h1>⚙️ Beállítások</h1>
+<style>
+.set-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.set-row select{flex:1;min-width:220px}
+.set-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.loc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.loc::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.loc.local{background:#ecfdf5;color:#047857}.loc.eu{background:#eff6ff;color:#1d4ed8}.loc.third_party{background:#fff7ed;color:#c2410c}
+html[data-theme=dark] .loc.local{background:#052e26;color:#6ee7b7}html[data-theme=dark] .loc.eu{background:#0b1f44;color:#93c5fd}html[data-theme=dark] .loc.third_party{background:#3a1d08;color:#fdba74}
+.keyst.ok{color:#047857}.keyst.no{color:#b45309}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.switch b{display:block;color:var(--fg);font-size:15px}.switch input{width:44px;height:24px;appearance:none;background:#cbd5e1;border-radius:999px;position:relative;cursor:pointer;flex:none;transition:.15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.switch input:checked{background:var(--acc)}.switch input:checked::after{left:23px}
+#engineArea.off{opacity:.45;pointer-events:none}
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(460px,92vw);background:var(--panel);color:var(--fg);box-shadow:0 20px 50px rgba(15,23,42,.25)}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+dialog form{padding:22px 24px}dialog h2{margin:0 0 4px}dialog label{margin-top:14px}
+dialog input[type=password]{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px;width:100%;background:#fff}
+html[data-theme=dark] dialog input[type=password]{background:#0f172a;color:var(--fg)}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px}
+.dlg-foot .r{display:flex;gap:8px}
+details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);margin-top:14px}
+.linkbtn{background:none;border:0;color:#b91c1c;font:inherit;font-size:13px;cursor:pointer;padding:0}
+</style>
+
+<h1>Beállítások</h1>
 {% if request.query_params.get("mentve") %}<div class="note ok">A beállítások elmentve.</div>{% endif %}
+
+<form method="post" action="/beallitasok" class="card" id="mainForm">
+ <h2 style="margin-top:0">AI-motor</h2>
+ <div class="switch">
+  <div><b>Szkennelt dokumentumok olvasása AI-val</b>
+   <span class="small muted">Kikapcsolva a helyi szövegfelismerés (Tesseract) olvas, az adatok nem hagyják el a gépet.</span></div>
+  <input type="checkbox" name="AI_ENABLED" value="1" id="aiOn" {{ 'checked' if s.AI_ENABLED }} aria-label="AI-olvasás bekapcsolása">
+ </div>
+ <div id="engineArea">
+  <label for="engine">Motor</label>
+  <div class="set-row" style="margin-top:6px">
+   <select name="AI_ENGINE" id="engine">
+    {% for e in engines %}<option value="{{ e.id }}" {{ 'selected' if s.AI_ENGINE==e.id }}>{{ e.name }}</option>{% endfor %}
+   </select>
+   <button type="button" class="btn sec" id="setupBtn">⚙ Setup</button>
+   <button type="button" class="btn sec" id="addBtn">＋ Hozzáadás</button>
+  </div>
+  <div class="set-meta" id="meta"></div>
+ </div>
+ <p class="small muted" style="margin-top:16px">Az AI csak átírja a szkennelt képet szöveggé. Minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), a számítást a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
+ <div style="margin-top:14px"><button class="btn">Mentés</button></div>
+</form>
+
 <div class="card"><h2 style="margin-top:0">Megjelenés</h2>
 <label style="display:flex;align-items:center;gap:10px;font-size:15px;color:var(--fg)"><input type="checkbox" id="darkToggle" style="width:auto"> Sötét nézet</label>
 <p class="small muted">Ezen a gépen, ebben a böngészőben jegyezzük meg.</p></div>
-<form method="post" action="/beallitasok" class="card"><h2 style="margin-top:0">Szkennelt dokumentumok olvasása</h2>
-<label>Olvasó</label>
-<select name="SCAN_READER" id="reader">
-<option value="tesseract" {{ 'selected' if s.SCAN_READER=='tesseract' }}>Helyi szövegfelismerés (Tesseract) – az adatok nem hagyják el a gépet</option>
-<option value="claude" {{ 'selected' if s.SCAN_READER=='claude' }}>Anthropic Claude</option>
-<option value="openai_compatible" {{ 'selected' if s.SCAN_READER=='openai_compatible' }}>Más AI-szolgáltató (OpenAI, Azure OpenAI, Mistral, Gemini, helyi Ollama …)</option>
-</select>
-<p class="small muted">Az AI csak átírja a szkennelt képet szöveggé; minden tankolási sort ugyanúgy ellenőrzünk (mennyiség × egységár = összeg), és a számítást továbbra is a determinisztikus motor végzi. Ha a szolgáltató nem érhető el, a program automatikusan a helyi olvasóra vált.</p>
-<div id="box-claude">
-<label style="margin-top:12px">Claude-modell</label>
-<input type="text" name="SCAN_MODEL" list="claude-models" value="{{ s.SCAN_MODEL if s.SCAN_READER=='claude' else 'claude-opus-5-5' }}" data-for="claude">
-<datalist id="claude-models"><option>claude-opus-5-5</option><option>claude-sonnet-5-5</option><option>claude-haiku-5-5</option></datalist>
-<label style="margin-top:12px">Anthropic API-kulcs</label>
-<input type="password" name="ANTHROPIC_API_KEY" autocomplete="off" placeholder="{{ masked or 'sk-ant-…' }}">
-<p class="small muted">{% if masked %}Jelenleg beállítva: {{ masked }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %}</p>
-{% if masked %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs" value="1" style="width:auto"> A tárolt Anthropic-kulcs törlése</label>{% endif %}
-</div>
-<div id="box-oai">
-<label style="margin-top:12px">Végpont címe (OpenAI-kompatibilis, /chat/completions nélkül)</label>
-<input type="text" name="SCAN_BASE_URL" value="{{ s.SCAN_BASE_URL }}" placeholder="https://api.openai.com/v1">
-<p class="small muted">Példák: OpenAI <code>https://api.openai.com/v1</code> · Azure OpenAI <code>https://&lt;erőforrás&gt;.openai.azure.com/openai/v1</code> · Mistral <code>https://api.mistral.ai/v1</code> · Google Gemini <code>https://generativelanguage.googleapis.com/v1beta/openai</code> · helyi Ollama <code>http://localhost:11434/v1</code>. Képet olvasni tudó modell kell.</p>
-<label style="margin-top:12px">Modell neve</label>
-<input type="text" name="SCAN_MODEL" value="{{ s.SCAN_MODEL if s.SCAN_READER=='openai_compatible' else '' }}" placeholder="pl. gpt-4o, pixtral-large-latest, llama3.2-vision" data-for="oai">
-<label style="margin-top:12px">API-kulcs</label>
-<input type="password" name="SCAN_API_KEY" autocomplete="off" placeholder="{{ masked2 or 'helyi modellnél üresen hagyható' }}">
-<p class="small muted">{% if masked2 %}Jelenleg beállítva: {{ masked2 }}. Üresen hagyva a meglévő kulcs marad.{% else %}Nincs kulcs beállítva.{% endif %}</p>
-{% if masked2 %}<label style="display:flex;align-items:center;gap:8px;color:var(--fg)"><input type="checkbox" name="torol_kulcs2" value="1" style="width:auto"> A tárolt kulcs törlése</label>{% endif %}
-<label style="margin-top:12px">Hová kerülnek az adatok?</label>
-<select name="SCAN_DATA_LOCATION">
-<option value="auto" {{ 'selected' if s.SCAN_DATA_LOCATION=='auto' }}>Automatikus felismerés a címből{% if s.SCAN_BASE_URL %} (most: {{ {'local':'helyi gép','eu':'EU-s szolgáltató','third_party':'külső szolgáltató'}[detected] }}){% endif %}</option>
-<option value="third_party" {{ 'selected' if s.SCAN_DATA_LOCATION=='third_party' }}>Külső szolgáltatóhoz (pl. OpenAI, Gemini)</option>
-<option value="eu" {{ 'selected' if s.SCAN_DATA_LOCATION=='eu' }}>EU-s szolgáltatóhoz (pl. Mistral, EU-régiós Azure)</option>
-<option value="local" {{ 'selected' if s.SCAN_DATA_LOCATION=='local' }}>Sehová: helyi modell ezen a gépen (pl. Ollama)</option>
-</select>
-<p class="small muted">Automatikus módban a cím alapján döntünk: helyi cím (localhost, 127.0.0.1, belső hálózat) = helyi gép; api.mistral.ai = EU; minden más = külső szolgáltató, mert ott a szigorúbb figyelmeztetés a biztonságos. A modellt nem kérdezzük meg, mert az nem tudja megbízhatóan, hol fut. Ha tudja, hogy a szolgáltatója EU-ban tárolja az adatot (pl. EU-régiós Azure), válassza kézzel.</p>
-</div>
-<p class="small muted" style="margin-top:12px">A kulcsokat csak ezen a gépen tároljuk (backend/data/settings.json), a forráskódba nem kerülnek. A Microsoft 365 Copilot-előfizetéshez nincs ilyen nyilvános végpont; Microsoft-környezetben az Azure OpenAI használható.</p>
-<div style="margin-top:14px"><button class="btn">Mentés</button></div></form>
+
+<p class="small muted">A kulcsokat csak ezen a gépen tároljuk (backend/data/settings.json), és az oldal soha nem jeleníti meg őket. Hogy az adat hová kerül, a végpont címéből állapítjuk meg: helyi cím = helyi gép; EU-s szolgáltató vagy EU-régió a címben = EU-n belül; minden más = EU-n kívül.</p>
+
+<dialog id="setupDlg"><form method="post" id="setupForm">
+ <h2 id="setupTitle">Setup</h2>
+ <div class="small muted" id="setupLoc"></div>
+ <label for="setupKey">API-kulcs</label>
+ <input type="password" name="key" id="setupKey" autocomplete="new-password" spellcheck="false">
+ <div class="small muted" id="setupKeyHint" style="margin-top:4px"></div>
+ <label for="setupModel">Modell</label>
+ <input type="text" name="model" id="setupModel" autocomplete="off">
+ <details class="adv" id="setupAdv"><summary>Haladó: végpont címe</summary>
+  <input type="text" name="url" id="setupUrl" autocomplete="off" style="margin-top:8px">
+  <div class="small muted" style="margin-top:4px">OpenAI-kompatibilis cím, /chat/completions nélkül. EU-s adatkezeléshez például <code>https://eu.api.openai.com/v1</code>.</div>
+ </details>
+ <div class="dlg-foot">
+  <span><button type="submit" name="torol_kulcs" value="1" class="linkbtn" id="clearKey">Kulcs törlése</button>
+   <button type="submit" class="linkbtn" id="delEngine" formaction="">Motor törlése</button></span>
+  <span class="r"><button type="button" class="btn sec" data-close>Mégse</button><button class="btn">Mentés</button></span>
+ </div>
+</form></dialog>
+
+<dialog id="addDlg"><form method="post" action="/beallitasok/motor">
+ <h2>Új AI-motor</h2>
+ <div class="small muted">Bármely OpenAI-kompatibilis, képet olvasni tudó végpont (Mistral, Azure OpenAI, helyi Ollama …).</div>
+ <label for="addName">Név</label><input type="text" name="name" id="addName" required maxlength="60" placeholder="pl. Mistral">
+ <label for="addUrl">Végpont címe</label><input type="text" name="url" id="addUrl" required placeholder="https://api.mistral.ai/v1">
+ <div class="small" style="margin-top:6px" id="addLoc"></div>
+ <label for="addModel">Modell</label><input type="text" name="model" id="addModel" placeholder="pl. pixtral-large-latest">
+ <label for="addKey">API-kulcs</label><input type="password" name="key" id="addKey" autocomplete="new-password" placeholder="helyi modellnél üresen hagyható">
+ <div class="dlg-foot"><span></span><span class="r"><button type="button" class="btn sec" data-close>Mégse</button><button class="btn">Hozzáadás</button></span></div>
+</form></dialog>
+
 <script>
-const t=document.getElementById('darkToggle');t.checked=document.documentElement.dataset.theme==='dark';
+const ENGINES={{ engines|tojson }}, LABEL={{ location_label|tojson }};
+const $=id=>document.getElementById(id);
+const t=$('darkToggle');t.checked=document.documentElement.dataset.theme==='dark';
 t.addEventListener('change',()=>{const v=t.checked?'dark':'light';localStorage.setItem('theme',v);document.documentElement.dataset.theme=v;});
-function sync(){const v=document.getElementById('reader').value;
- document.getElementById('box-claude').style.display=v==='claude'?'':'none';
- document.getElementById('box-oai').style.display=v==='openai_compatible'?'':'none';
- document.querySelectorAll('input[name=SCAN_MODEL]').forEach(i=>{i.disabled=!((v==='claude'&&i.dataset.for==='claude')||(v==='openai_compatible'&&i.dataset.for==='oai'));});}
-document.getElementById('reader').addEventListener('change',sync);sync();
+// Same rules as app/llm.py detect_location (the server is authoritative; this only previews).
+const EU_HOSTS=["eu.api.openai.com","api.mistral.ai","api.scaleway.ai","api.aleph-alpha.com","api.deepl.com"];
+const EU_MARK=["westeurope","northeurope","francecentral","germanywestcentral","swedencentral","italynorth","polandcentral","spaincentral","europe-west","europe-north","europe-central","europe-southwest","eu-central","eu-west","eu-north","eu-south",".eu-","-eu.",".eu.","ionos","ovh","openai.azure.eu"];
+function detect(url){let h='';try{h=new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g,'')}catch(e){return 'third_party'}
+ if(!h)return 'third_party';
+ if(['localhost','host.docker.internal','ollama','::1'].includes(h)||/\.(local|localhost|lan|internal)$/.test(h))return 'local';
+ if(/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h))return 'local';
+ if(EU_HOSTS.includes(h)||h.endsWith('.eu')||EU_MARK.some(m=>h.includes(m)))return 'eu';
+ return 'third_party';}
+const badge=loc=>`<span class="loc ${loc}">${LABEL[loc]}</span>`;
+const cur=()=>ENGINES.find(e=>e.id===$('engine').value)||ENGINES[0];
+function meta(){const e=cur();
+ $('meta').innerHTML=badge(e.location)+` <span>Modell: <b style="color:var(--fg)">${e.model||'–'}</b></span> <span class="keyst ${e.has_key?'ok':'no'}">${e.has_key?'✓ Kulcs beállítva':(e.location==='local'?'Kulcs nem szükséges':'⚠ Nincs kulcs – nyomd meg a Setup gombot')}</span>`;
+ $('engineArea').classList.toggle('off',!$('aiOn').checked);}
+$('engine').addEventListener('change',meta);$('aiOn').addEventListener('change',meta);meta();
+$('setupBtn').onclick=()=>{const e=cur();
+ $('setupForm').action='/beallitasok/motor/'+encodeURIComponent(e.id);
+ $('setupTitle').textContent=e.name+' – Setup';$('setupKey').value='';
+ $('setupKey').placeholder=e.has_key?'•••••••••••• (beállítva)':'Illeszd be az API-kulcsot';
+ $('setupKeyHint').textContent=e.has_key?'A kulcs be van állítva, de nem jelenítjük meg. Üresen hagyva a meglévő marad.':'A kulcs rejtve marad, és csak ezen a gépen tároljuk.';
+ $('clearKey').style.display=e.has_key?'':'none';
+ $('delEngine').style.display=e.builtin?'none':'';$('delEngine').formAction='/beallitasok/motor/'+encodeURIComponent(e.id)+'/torles';
+ $('setupModel').value=e.model;$('setupUrl').value=e.url;$('setupAdv').style.display=e.id==='claude'?'none':'';$('setupAdv').open=!e.builtin;
+ const loc=()=>{$('setupLoc').innerHTML='Adatok helye: '+badge(e.id==='claude'?'third_party':detect($('setupUrl').value))};
+ $('setupUrl').oninput=loc;loc();$('setupDlg').showModal();$('setupKey').focus();};
+$('addBtn').onclick=()=>{$('addDlg').querySelector('form').reset();$('addLoc').innerHTML='';$('addDlg').showModal();$('addName').focus();};
+$('addUrl').addEventListener('input',()=>{$('addLoc').innerHTML=$('addUrl').value?'Adatok helye: '+badge(detect($('addUrl').value)):''});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('clearKey').addEventListener('click',e=>{if(!window.confirm('Biztosan törlöd a tárolt kulcsot?'))e.preventDefault();});
+$('delEngine').addEventListener('click',e=>{if(!window.confirm('Biztosan törlöd ezt a motort?'))e.preventDefault();});
 </script>
 {% endblock %}

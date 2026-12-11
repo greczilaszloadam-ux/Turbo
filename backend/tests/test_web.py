@@ -120,15 +120,60 @@ def test_settings_api_key_masked_and_stored_locally(tmp_path, monkeypatch):
     from app.web import settings as us
     from app.web.main import app
     monkeypatch.setattr(us, "FILE", tmp_path / "settings.json")
-    for k in ("ANTHROPIC_API_KEY", "SCAN_READER", "SCAN_MODEL"):
+    for k in ("ANTHROPIC_API_KEY", "SCAN_READER", "SCAN_MODEL", "AI_ENABLED", "AI_ENGINE"):
         monkeypatch.delenv(k, raising=False)
     c = TestClient(app)
     assert c.get("/beallitasok").status_code == 200
     c.post("/beallitasok", data={"SCAN_READER": "claude", "SCAN_MODEL": "claude-opus-5-5", "ANTHROPIC_API_KEY": "sk-ant-test-1234567890abcd"})
     page = c.get("/beallitasok").text
-    assert "sk-ant-test-1234567890abcd" not in page and "abcd" in page
+    assert "sk-ant-test-1234567890abcd" not in page and "abcd" not in page  # not even the end of the key
     import os
     assert os.environ["SCAN_READER"] == "claude" and os.environ["ANTHROPIC_API_KEY"].endswith("abcd")
     assert "Anthropic" in c.get("/").text  # privacy banner shows data leaves the machine
     c.post("/beallitasok", data={"SCAN_READER": "tesseract", "SCAN_MODEL": "claude-opus-5-5", "torol_kulcs": "1"})
     assert "ANTHROPIC_API_KEY" not in os.environ and os.environ["SCAN_READER"] == "tesseract"
+
+
+def test_engine_picker_setup_and_custom_engine(tmp_path, monkeypatch):
+    import json, os
+    from fastapi.testclient import TestClient
+    from app.web import settings as us
+    from app.web.main import app
+    monkeypatch.setattr(us, "FILE", tmp_path / "settings.json")
+    for k in ("ANTHROPIC_API_KEY", "SCAN_READER", "SCAN_MODEL", "SCAN_BASE_URL", "SCAN_API_KEY", "AI_ENABLED", "AI_ENGINE"):
+        monkeypatch.delenv(k, raising=False)
+    c = TestClient(app)
+    page = c.get("/beallitasok").text
+    for name in ("OpenAI", "Claude", "Gemini", "Hozzáadás", "Setup"):
+        assert name in page
+    # Setup: key is stored, never shown back
+    c.post("/beallitasok/motor/openai", data={"key": "sk-secret-openai-9876", "model": "gpt-6-luna"})
+    c.post("/beallitasok", data={"AI_ENGINE": "openai", "AI_ENABLED": "1"})
+    page = c.get("/beallitasok").text
+    assert "sk-secret-openai-9876" not in page and "9876" not in page
+    assert os.environ["SCAN_READER"] == "openai_compatible" and os.environ["SCAN_API_KEY"] == "sk-secret-openai-9876"
+    assert os.environ["SCAN_BASE_URL"] == "https://api.openai.com/v1"
+    assert "ENGINES" not in os.environ
+    # EU endpoint via the advanced field
+    c.post("/beallitasok/motor/openai", data={"url": "https://eu.api.openai.com/v1"})
+    assert os.environ["SCAN_BASE_URL"] == "https://eu.api.openai.com/v1"
+    assert {e["id"]: e["location"] for e in us.public_engines()}["openai"] == "eu"
+    # custom local engine, auto-selected; then deleted
+    c.post("/beallitasok/motor", data={"name": "Ollama", "url": "http://localhost:11434/v1", "model": "qwen2.5vl"})
+    eng = {e["name"]: e for e in us.public_engines()}["Ollama"]
+    assert eng["location"] == "local" and os.environ["SCAN_BASE_URL"] == "http://localhost:11434/v1"
+    c.post(f"/beallitasok/motor/{eng['id']}/torles")
+    assert "Ollama" not in {e["name"] for e in us.public_engines()} and os.environ["SCAN_READER"] == "tesseract"
+    # turning AI off falls back to local OCR, keys stay stored
+    c.post("/beallitasok", data={"AI_ENGINE": "openai"})
+    assert os.environ["SCAN_READER"] == "tesseract"
+    assert json.loads((tmp_path / "settings.json").read_text())["ENGINES"]["openai"]["key"] == "sk-secret-openai-9876"
+
+
+def test_location_detection():
+    from app.llm import detect_location as d
+    assert d("https://api.openai.com/v1") == "third_party"
+    assert d("https://generativelanguage.googleapis.com/v1beta/openai") == "third_party"
+    assert d("https://eu.api.openai.com/v1") == "eu" and d("https://api.mistral.ai/v1") == "eu"
+    assert d("https://res-swedencentral.openai.azure.com/openai/v1") == "eu"
+    assert d("http://localhost:11434/v1") == "local" and d("http://192.168.1.20:1234/v1") == "local"

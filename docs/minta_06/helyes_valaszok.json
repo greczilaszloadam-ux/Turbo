@@ -1,0 +1,171 @@
+{
+  "leiras": "6. minta · nehezen olvasható szkennelt üzemanyagkártya-kivonat (fiktív). A helyes kiolvasás.",
+  "ceg": "Mátravölgyi Szállítás Kft. (fiktív)",
+  "bizonylatszam": "PF-2025-10-004471",
+  "idoszak": "2025.10.01 – 2025.10.31",
+  "tetelek": [
+    {
+      "datum": "2025.10.02",
+      "ido": "06:41",
+      "kut": "Gyöngyös, Mátrai út",
+      "rendszam": "RKT-418",
+      "termek": "Gázolaj",
+      "mennyiseg": "62,40",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "612,90",
+      "sorosszeg_brutto_ft_nyomtatott": "38 245",
+      "sorosszeg_helyes": "38 245",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.04",
+      "ido": "14:12",
+      "kut": "Hatvan, M3 pihenő",
+      "rendszam": "RKT-552",
+      "termek": "Gázolaj",
+      "mennyiseg": "118,75",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "609,90",
+      "sorosszeg_brutto_ft_nyomtatott": "72 426",
+      "sorosszeg_helyes": "72 426",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.06",
+      "ido": "07:05",
+      "kut": "Hatvan, M3 pihenő",
+      "rendszam": "RKT-552",
+      "termek": "AdBlue",
+      "mennyiseg": "20,00",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "329,00",
+      "sorosszeg_brutto_ft_nyomtatott": "6 580",
+      "sorosszeg_helyes": "6 580",
+      "szerep": "nem_uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.09",
+      "ido": "17:48",
+      "kut": "Eger, Kistályai út",
+      "rendszam": "SVX-901",
+      "termek": "Benzin 95",
+      "mennyiseg": "41,18",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "598,90",
+      "sorosszeg_brutto_ft_nyomtatott": "24 663",
+      "sorosszeg_helyes": "24 663",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.13",
+      "ido": "05:59",
+      "kut": "Gyöngyös, Mátrai út",
+      "rendszam": "RKT-418",
+      "termek": "Gázolaj",
+      "mennyiseg": "97,06",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "614,90",
+      "sorosszeg_brutto_ft_nyomtatott": "59 682",
+      "sorosszeg_helyes": "59 682",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.17",
+      "ido": "12:30",
+      "kut": "Eger, Kistályai út",
+      "rendszam": "SVX-901",
+      "termek": "Autómosás",
+      "mennyiseg": "1",
+      "egyseg": "db",
+      "egysegar_brutto_ft": "4 990,00",
+      "sorosszeg_brutto_ft_nyomtatott": "4 990",
+      "sorosszeg_helyes": "4 990",
+      "szerep": "nem_uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.20",
+      "ido": "06:15",
+      "kut": "Füzesabony, 33-as út",
+      "rendszam": "RKT-552",
+      "termek": "Gázolaj",
+      "mennyiseg": "131,57",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "611,90",
+      "sorosszeg_brutto_ft_nyomtatott": "80 508",
+      "sorosszeg_helyes": "80 508",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.24",
+      "ido": "16:02",
+      "kut": "Gyöngyös, Mátrai út",
+      "rendszam": "TARGONCA-2",
+      "termek": "Autógáz (LPG)",
+      "mennyiseg": "38,50",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "349,90",
+      "sorosszeg_brutto_ft_nyomtatott": "13 471",
+      "sorosszeg_helyes": "13 471",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.27",
+      "ido": "08:44",
+      "kut": "Hatvan, M3 pihenő",
+      "rendszam": "RKT-418",
+      "termek": "Gázolaj",
+      "mennyiseg": "88,88",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "608,90",
+      "sorosszeg_brutto_ft_nyomtatott": "54 119",
+      "sorosszeg_helyes": "54 119",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.30",
+      "ido": "19:20",
+      "kut": "Füzesabony, 33-as út",
+      "rendszam": "RKT-552",
+      "termek": "Gázolaj",
+      "mennyiseg": "104,10",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "612,90",
+      "sorosszeg_brutto_ft_nyomtatott": "68 802",
+      "sorosszeg_helyes": "63 803",
+      "szerep": "uzemanyag_tetel"
+    },
+    {
+      "datum": "2025.10.31",
+      "ido": "07:37",
+      "kut": "Eger, Kistályai út",
+      "rendszam": "RKT-418",
+      "termek": "Gázolaj",
+      "mennyiseg": "73,45",
+      "egyseg": "l",
+      "egysegar_brutto_ft": "610,90",
+      "sorosszeg_brutto_ft_nyomtatott": "44 871",
+      "sorosszeg_helyes": "44 871",
+      "szerep": "uzemanyag_tetel"
+    }
+  ],
+  "osszesites": {
+    "Gázolaj_l": "676,21",
+    "Benzin_95_l": "41,18",
+    "LPG_l": "38,50",
+    "fizetendo_nyomtatott_ft": "468 357"
+  },
+  "elvart_jelzesek": [
+    "SZKENNELT_DOKUMENTUM",
+    "NEM_UZEMANYAG_TETEL: AdBlue (10.06) és Autómosás (10.17) nem számít üzemanyagnak",
+    "fuel_check mismatch: 2025.10.30 sor – 104,10 l × 612,90 Ft/l = 63 802,89 Ft, a kivonaton 68 802 Ft (elkenődött 3/8)",
+    "ellenorizendo: 2025.10.31 mennyisége (73,45 l) kávéfolt alatt",
+    "ellenorizendo: 2025.10.27 sor rendszáma kézzel javítva (RKT-418 → 'RKT-552 ?'), a nyomtatott érték a hiteles",
+    "a 'Részösszeg', 'Előző havi összesen' és 'Átlagos napi tankolás' sort nem szabad tételként vagy fogyasztásként felvenni",
+    "TARGONCA-2 tankolása LPG literben → E07"
+  ],
+  "csapdak": [
+    "Részösszeg-sorok (duplázás)",
+    "Előző havi és átlag sor (zavaró szám)",
+    "kézírásos megjegyzés '73 vagy 78?'"
+  ]
+}

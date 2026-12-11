@@ -26,24 +26,31 @@ def provider_name() -> str:
     return p if p in PROVIDERS else "none"
 
 
+EU_HOSTS = ("eu.api.openai.com", "api.mistral.ai", "api.scaleway.ai", "api.aleph-alpha.com", "api.deepl.com")
+EU_MARKERS = ("westeurope", "northeurope", "francecentral", "germanywestcentral", "swedencentral", "italynorth",
+              "polandcentral", "spaincentral", "europe-west", "europe-north", "europe-central", "europe-southwest",
+              "eu-central", "eu-west", "eu-north", "eu-south", ".eu-", "-eu.", ".eu.", "ionos", "ovh", "openai.azure.eu")
+
+
 def detect_location(base_url: str) -> str:
     """Where the data goes, from the endpoint address alone (a model cannot reliably tell
-    where it is hosted). Unknown hosts get the stricter 'third_party' warning."""
+    where it is hosted): 'local', 'eu' or 'third_party' (outside the EU, or unknown, which
+    gets the stricter warning)."""
     import ipaddress
     from urllib.parse import urlparse
 
     host = (urlparse(base_url).hostname or "").lower()
     if not host:
         return "third_party"
-    if host in ("localhost", "host.docker.internal") or host.endswith(".local") or host.endswith(".localhost"):
+    if host in ("localhost", "host.docker.internal", "ollama") or host.endswith((".local", ".localhost", ".lan", ".internal")):
         return "local"
     try:
         ip = ipaddress.ip_address(host)
-        if ip.is_loopback or ip.is_private:
+        if ip.is_loopback or ip.is_private or ip.is_link_local:
             return "local"
     except ValueError:
         pass
-    if host == "api.mistral.ai":
+    if host in EU_HOSTS or host.endswith(".eu") or any(m in host for m in EU_MARKERS):
         return "eu"
     return "third_party"
 
