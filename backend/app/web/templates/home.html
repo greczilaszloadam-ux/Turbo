@@ -1,16 +1,52 @@
 {% extends "base.html" %}{% block body %}
 <h1>Fenntarthatósági jelentés néhány kattintással</h1>
-<p class="muted">Töltse fel a cég 2025-ös számláit és nyilvántartásait. Az eszköz kiolvassa belőlük az adatokat, kiszámolja a VSME alapmodul mutatóit, rákérdez arra, ami a dokumentumokból nem derül ki, és elkészíti a jelentést, a beszállítói kérdőívet és a gépi beadandó fájlt. Minden szám mellett látja, melyik dokumentumból és milyen képlettel jött.</p>
-<div class="card"><h2 style="margin-top:0">Új cég</h2>
-<form method="post" action="/ceg" enctype="multipart/form-data">
-<div class="grid"><label>Cégnév<input type="text" name="name" placeholder="pl. PapírPont Nyomda Kft." required></label>
-<label>Cégazonosító (gépi formátum)<select name="ceg"><option>04</option><option>01</option><option>02</option><option>03</option></select></label></div>
-<div class="drop" style="margin-top:12px" id="drop"><p><b>Húzza ide a fájlokat vagy a teljes mappát ZIP-ben</b></p>
-<p class="small muted">PDF, JPG, PNG, XLS, XLSX, a cégadatok JSON-ja, vagy egy ZIP az egész mappáról · max. 20 MB fájlonként</p>
-<input type="file" name="files" multiple required accept=".pdf,.jpg,.jpeg,.png,.xls,.xlsx,.json,.zip"></div>
-<p class="small muted">A fájlok ezen a szerveren maradnak. {{ llm().notice }}</p>
-<button class="btn">Feltöltés és feldolgozás</button></form></div>
-<script>const d=document.getElementById('drop'),i=d.querySelector('input');['dragover','dragenter'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.style.borderColor='#0f6e56'}));d.addEventListener('drop',ev=>{ev.preventDefault();i.files=ev.dataTransfer.files;d.querySelector('b').textContent=i.files.length+' fájl kiválasztva'});</script>
+<p class="muted">Húzza be a cég 2025-ös számláit és nyilvántartásait – akár az egész mappát egyben. Az eszköz kiolvassa belőlük az adatokat, kiszámolja a VSME alapmodul mutatóit, rákérdez arra, ami a dokumentumokból nem derül ki, és elkészíti a jelentést, a beszállítói kérdőívet és a gépi beadandó fájlt. Minden szám mellett látja, melyik dokumentumból és milyen képlettel jött.</p>
+<div class="drop" id="drop" style="padding:60px 20px;cursor:pointer">
+  <div style="font-size:42px">📂</div>
+  <p style="font-size:18px;margin:6px 0"><b>Húzza ide a cég mappáját vagy fájljait</b></p>
+  <p class="small muted">Mappa, ZIP, PDF, JPG, PNG, XLS, XLSX, cégadatok JSON – vegyesen is. A fájlok ezen a gépen maradnak.</p>
+  <p class="small muted" id="status"></p>
+</div>
+<details style="margin-top:10px"><summary class="small muted">Beállítások (nem kötelező)</summary>
+<div class="grid" style="margin-top:8px"><label>Cégnév (üresen hagyva a cégadatokból veszi)<input type="text" id="name"></label>
+<label>Cégazonosító a gépi formátumhoz<select id="ceg"><option>04</option><option>01</option><option>02</option><option>03</option></select></label></div></details>
+<input type="file" id="pick" webkitdirectory multiple style="display:none">
 {% if workspaces %}<h2>Korábbi cégek</h2><table><tr><th>Cég</th><th>Azonosító</th><th>Létrehozva</th></tr>
 {% for w in workspaces %}<tr><td><a href="/c/{{ w.id }}">{{ w.name }}</a></td><td>{{ w.ceg }}</td><td class="small">{{ w.created }}</td></tr>{% endfor %}</table>{% endif %}
+<script>
+const drop=document.getElementById('drop'), status=document.getElementById('status'), pick=document.getElementById('pick');
+function readEntry(entry, path){
+  return new Promise(res=>{
+    if(entry.isFile){ entry.file(f=>res([[path+f.name, f]]), ()=>res([])); }
+    else if(entry.isDirectory){
+      const r=entry.createReader(); let all=[];
+      const next=()=>r.readEntries(async ents=>{
+        if(!ents.length){ const parts=await Promise.all(all.map(e=>readEntry(e, path+entry.name+'/'))); res(parts.flat()); }
+        else { all=all.concat(ents); next(); }
+      }, ()=>res([]));
+      next();
+    } else res([]);
+  });
+}
+async function send(pairs){
+  if(!pairs.length){ status.textContent='Nem találtunk fájlt.'; return; }
+  status.textContent=pairs.length+' fájl feltöltése és feldolgozása… (szkennelt dokumentumoknál fél percig is tarthat)';
+  const fd=new FormData();
+  fd.append('name', document.getElementById('name').value);
+  fd.append('ceg', document.getElementById('ceg').value);
+  for(const [p,f] of pairs) fd.append('files', f, p);
+  const r=await fetch('/ceg',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}});
+  if(r.ok){ const j=await r.json(); location.href=j.url; } else { status.textContent='Hiba a feltöltéskor: '+r.status; }
+}
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.style.borderColor='#0f6e56';drop.style.background='#f4fbf6'}));
+drop.addEventListener('dragleave',()=>{drop.style.borderColor='';drop.style.background=''});
+drop.addEventListener('drop',async ev=>{
+  ev.preventDefault();
+  const entries=[...ev.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  const pairs=entries.length ? (await Promise.all(entries.map(e=>readEntry(e,'')))).flat() : [...ev.dataTransfer.files].map(f=>[f.name,f]);
+  send(pairs);
+});
+drop.addEventListener('click',()=>pick.click());
+pick.addEventListener('change',()=>send([...pick.files].map(f=>[f.webkitRelativePath||f.name,f])));
+</script>
 {% endblock %}

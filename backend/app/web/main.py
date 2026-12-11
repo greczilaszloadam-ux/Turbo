@@ -55,17 +55,26 @@ def home(request: Request):
 
 
 @app.post("/ceg")
-async def new_company(request: Request, name: str = Form(...), ceg: str = Form("04"), files: list[UploadFile] = File(...)):
-    ws = create_workspace(name.strip() or "Névtelen cég", ceg)
+async def new_company(request: Request, name: str = Form(""), ceg: str = Form("04"), files: list[UploadFile] = File(...)):
+    ws = create_workspace(name.strip() or "Új cég", ceg)
     errors = []
+    stored: list[str] = []
     for f in files:
         try:
-            ws.add_upload(f.filename or "fajl", await f.read())
+            stored += ws.add_upload(f.filename or "fajl", await f.read())
         except ValueError as e:
             errors.append(str(e))
+    ws._strip_common_prefix(stored)  # a dropped folder "04_Ceg/…" behaves like its contents
     st = ws.state()
+    if not name.strip():
+        prof = ws.result().ingested.profile
+        st["name"] = prof.get("cegnev") or (stored[0].split("/")[0] if stored and "/" in stored[0] else "Új cég")
+    if errors:
+        st["upload_errors"] = errors
     ws.audit(st, "feltöltés", {"files": [f.filename for f in files], "errors": errors})
     ws.save(st)
+    if request.headers.get("x-requested-with") == "fetch":
+        return {"url": f"/c/{ws.id}"}
     return RedirectResponse(f"/c/{ws.id}", status_code=303)
 
 

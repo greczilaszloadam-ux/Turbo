@@ -53,3 +53,16 @@ def test_rejects_fake_pdf_and_unknown_workspace(client):
     assert client.get(f"/c/{wid}/fajl/a.pdf").status_code == 404
     assert client.get("/c/000000000000").status_code == 404
     assert client.get(f"/c/{wid}/fajl/../../state.json").status_code == 404
+
+
+def test_folder_drop_with_relative_paths(client):
+    folder = FIX / "mintacegek" / "02_Precizfem_Kft"
+    files = [("files", (f"{folder.name}/{p.relative_to(folder).as_posix()}", p.read_bytes(), "application/octet-stream"))
+             for p in folder.rglob("*") if p.is_file()]
+    r = client.post("/ceg", data={"name": "", "ceg": "02"}, files=files, headers={"X-Requested-With": "fetch"})
+    wid = r.json()["url"].rsplit("/", 1)[1]
+    import app.web.store as store
+    ws = store.get_workspace(wid)
+    assert ws.state()["name"] == "Precízfém Kft."
+    assert (ws.docs / "szamlak").is_dir()
+    assert ws.result().output.results["E02"].value > 0
