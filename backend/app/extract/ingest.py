@@ -38,7 +38,7 @@ class Ingested:
 _FILE_CACHE: dict[str, tuple] = {}
 _CACHE_LOCK = threading.Lock()
 _PDF_LOCK = threading.Lock()
-CACHE_VERSION = "3"
+CACHE_VERSION = "4"
 
 
 def _reader_signature() -> str:
@@ -89,7 +89,7 @@ def _cached_process(path: Path, rel: str, digest: str, cache_dir: Path | None) -
     if hit is None:
         hit = _process(path, rel)
         if hit[0] == "doc" and (hit[1][0].doc_type == "error" or any(
-                "nem érhető el" in n or "AI-olvasás sikertelen" in n for n in hit[1][0].notes)):
+                "nem érhető el" in n or "AI-olvasás sikertelen" in n or "angol modellel" in n for n in hit[1][0].notes)):
             return hit  # do not cache failures (e.g. AI provider briefly down): retried next time
         if disk is not None:
             try:

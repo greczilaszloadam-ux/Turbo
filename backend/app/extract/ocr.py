@@ -12,6 +12,8 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
+import threading
+
 from .models import Record, parse_hu_date
 from .pdf_parsers import FUEL_PRODUCTS, NON_FUEL_PATTERNS
 
@@ -35,6 +37,9 @@ def _fix_year(date_tok: str) -> str:
     re-aligned to the statement's majority year afterwards)."""
     y, _, rest = date_tok.partition(".")
     return (y[:2] + y[-2:] + "." + rest) if len(y) == 5 else date_tok
+_TESSDATA_LOCK = threading.Lock()
+_LANG = threading.local()  # which Tesseract model the last ocr_image call in this thread used
+ENG_NOTE = "FIGYELEM: magyar OCR-modell nélkül, angol modellel olvasva"
 _FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1", "!": "1", "t": "1", "S": "5"})
 
 
@@ -145,7 +150,14 @@ def read_image(path: Path, rel: str = "") -> tuple[str, str]:
     """Returns (text, how it was read). Local Tesseract always reads first. If every row it
     found passes the cross-check, that is the result (no wait, no cost). Otherwise the configured
     AI reads the image itself, and its reading is used when more rows pass the cross-check."""
+    _LANG.value = "hun"
     text = ocr_image(path)
+    english = getattr(_LANG, "value", "hun") == "eng"
+    out, label = _read_image_inner(path, rel, text)
+    return out, (label + " · " + ENG_NOTE) if english else label
+
+
+def _read_image_inner(path: Path, rel: str, text: str) -> tuple[str, str]:
     reader = scan_reader()
     ocr_score = _score(text, _doc_type(rel, text), rel)
     if reader == "tesseract":
@@ -180,6 +192,7 @@ def ocr_image(path: Path) -> str:
         g = g.resize((g.width * 2, g.height * 2), Image.LANCZOS)
     g = g.point(lambda x: 255 if x > 150 else 0)
     bundled = Path(__file__).resolve().parents[2] / "tessdata"
+    _LANG.value = "hun"
     try:
         return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
     except pytesseract.TesseractError:
@@ -187,12 +200,27 @@ def ocr_image(path: Path) -> str:
     if (bundled / "hun.traineddata").exists():
         # Hungarian model shipped with the app (tesseract-ocr/tessdata, Apache-2.0). Passed per
         # call, not through the environment, because files are read in parallel threads.
+        # On Windows pytesseract keeps quotes literally, so the path goes unquoted (forward
+        # slashes); a path with spaces uses the environment variable under a lock instead.
+        tdir = bundled.as_posix()
         try:
-            return pytesseract.image_to_string(g, lang="hun", config=f'--psm 6 --tessdata-dir "{bundled}"')
+            if " " not in tdir:
+                return pytesseract.image_to_string(g, lang="hun", config=f"--psm 6 --tessdata-dir {tdir}")
+            with _TESSDATA_LOCK:
+                old = os.environ.get("TESSDATA_PREFIX")
+                os.environ["TESSDATA_PREFIX"] = str(bundled)
+                try:
+                    return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
+                finally:
+                    if old is None:
+                        os.environ.pop("TESSDATA_PREFIX", None)
+                    else:
+                        os.environ["TESSDATA_PREFIX"] = old
         except pytesseract.TesseractError:
             pass
-    # Hungarian model missing: digits, dates and plates still read correctly with 'eng';
-    # rows are cross-checked (qty × price = amount) anyway.
+    # Hungarian model missing: digits, dates and plates still read with 'eng', but fewer rows
+    # survive. Made visible in the document note and never cached (see read_image / ingest).
+    _LANG.value = "eng"
     return pytesseract.image_to_string(g, lang="eng", config="--psm 6")
 
 
