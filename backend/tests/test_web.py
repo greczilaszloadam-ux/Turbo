@@ -213,3 +213,25 @@ def test_openai_live_list_drops_non_chat_models(tmp_path, monkeypatch):
     ids = ["gpt-6-luna", "o9", "omni-moderation-latest", "text-embedding-3-large", "gpt-4o-audio-preview", "dall-e-3"]
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: R(json.dumps({"data": [{"id": i} for i in ids]}).encode()))
     assert us.fetch_models("openai") == ["gpt-6-luna", "o9"]
+
+
+def test_unchanged_files_are_not_read_again(tmp_path, monkeypatch):
+    """Answering a question or adding a file must not re-OCR (or re-send to the AI) old files."""
+    import shutil
+    from pathlib import Path
+    from app.extract import ingest
+    src = Path(__file__).parent / "fixtures" / "mintacegek" / "01_Kovaszos_Kenyer_Kft"
+    docs = tmp_path / "docs"
+    shutil.copytree(src, docs)
+    calls = []
+    real = ingest._process
+    monkeypatch.setattr(ingest, "_process", lambda p, r: calls.append(r) or real(p, r))
+    monkeypatch.setattr(ingest, "_FILE_CACHE", {})
+    first = ingest.ingest_folder(docs, tmp_path / "cache")
+    n = len(calls)
+    assert n > 5
+    again = ingest.ingest_folder(docs, tmp_path / "cache")
+    assert len(calls) == n and len(again.records) == len(first.records)
+    monkeypatch.setattr(ingest, "_FILE_CACHE", {})  # restart: disk cache still used
+    ingest.ingest_folder(docs, tmp_path / "cache")
+    assert len(calls) == n

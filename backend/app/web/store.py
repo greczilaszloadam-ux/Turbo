@@ -134,7 +134,7 @@ class Workspace:
             if hit and hit[0] == fp:
                 res = hit[1]
             else:
-                res = run_folder(self.docs, self.answers(st))
+                res = run_folder(self.docs, self.answers(st), self.docs.parent / "cache")
                 _cache[self.id] = (fp, res)
                 self._save_summary(res)
         return res

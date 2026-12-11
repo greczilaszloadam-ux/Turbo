@@ -42,8 +42,8 @@ class PipelineResult:
         return out
 
 
-def run_folder(folder: Path, answers: dict[str, Any]) -> PipelineResult:
-    ing = ingest_folder(folder)
+def run_folder(folder: Path, answers: dict[str, Any], cache_dir: Path | None = None) -> PipelineResult:
+    ing = ingest_folder(folder, cache_dir)
     fs = load_factors()
     scanned = [d.path for d in ing.documents if d.scanned]
     out = run(ing.records, ing.profile, answers, fs, scanned)
