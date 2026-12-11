@@ -88,3 +88,13 @@ def test_data_location_detected_from_url():
     assert detect_location("https://api.openai.com/v1") == "third_party"
     assert detect_location("https://x.openai.azure.com/openai/v1") == "third_party"
     assert detect_location("") == "third_party"
+
+
+def test_ai_not_called_when_ocr_rows_all_check_out(monkeypatch):
+    monkeypatch.setenv("SCAN_READER", "claude")
+    monkeypatch.setattr(ocr, "ocr_image", lambda p: CLAUDE_STYLE)
+    def never(t):
+        raise AssertionError("AI must not be called")
+    monkeypatch.setattr(ocr, "claude_arrange", never)
+    text, eng = ocr.read_image(Path("x.png"))
+    assert text == CLAUDE_STYLE and "nem kellett" in eng

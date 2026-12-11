@@ -77,7 +77,7 @@ def openai_compatible_arrange(text: str) -> str:
         headers["Authorization"] = f"Bearer {key}"
         headers["api-key"] = key  # Azure OpenAI accepts this header
     req = urllib.request.Request(base + "/chat/completions", data=json.dumps(body).encode(), headers=headers)
-    with urllib.request.urlopen(req, timeout=180) as r:  # noqa: S310 - URL from the user's own settings
+    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - URL from the user's own settings
         raw = json.loads(r.read())
     content = raw["choices"][0]["message"]["content"]
     if isinstance(content, list):
@@ -119,14 +119,17 @@ def grounded_rows(arranged: str, ocr_text: str) -> list[str]:
 
 
 def read_image(path: Path) -> tuple[str, str]:
-    """Returns (text, engine). Tesseract always reads the image. With an AI engine set, the AI
-    rearranges the OCR rows (grounded in the OCR numbers); on any failure, or if it finds fewer
+    """Returns (text, engine). Tesseract always reads the image. The AI is asked only when some
+    OCR row failed the cross-check (or none was found); then it rearranges the OCR rows (grounded in the OCR numbers); on any failure, or if it finds fewer
     rows than the plain OCR parse, the plain OCR text is used."""
     text = ocr_image(path)
     reader = scan_reader()
     if reader == "tesseract":
         return text, "tesseract"
     fn, label = (claude_arrange, "claude") if reader == "claude" else (openai_compatible_arrange, "ai-api")
+    plain = parse_scanned_fuel_text("x", text, 1)[0]
+    if plain and all(r.status == "extracted" for r in plain):
+        return text, f"tesseract (minden sor ellenőrizve, {label} nem kellett)"  # no wait, no cost
     try:
         rows = grounded_rows(fn(text), text)
     except Exception as e:  # network, key, refusal: never lose the document
@@ -135,7 +138,7 @@ def read_image(path: Path) -> tuple[str, str]:
         return text, f"tesseract ({label}: nem talált tételt)"
     header = [ln for ln in text.splitlines() if not _ROW.match(ln.strip())]
     arranged = "\n".join(header + rows)
-    if len(parse_scanned_fuel_text("x", arranged, 1)[0]) < len(parse_scanned_fuel_text("x", text, 1)[0]):
+    if len(parse_scanned_fuel_text("x", arranged, 1)[0]) < len(plain):
         return text, f"tesseract ({label}: kevesebb tétel, OCR-sorok maradtak)"
     return arranged, f"tesseract + {label} rendezés"
 

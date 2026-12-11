@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -123,10 +124,10 @@ async def new_company(request: Request, name: str = Form(""), ceg: str = Form("0
             pre = root + "/"
             part = [(fn.replace("\\", "/")[len(pre):], data) for fn, data in items if fn.replace("\\", "/").startswith(pre)]
             code = re.match(r"(0[1-4])[_ -]", root.split("/")[-1])
-            made.append(_create_company(part, "", code.group(1) if code else ceg))
+            made.append(await run_in_threadpool(_create_company, part, "", code.group(1) if code else ceg))
         url = f"/?uj={len(made)}"
     else:
-        ws = _create_company(items, name, ceg)
+        ws = await run_in_threadpool(_create_company, items, name, ceg)  # OCR must not block other pages
         url = f"/c/{ws.id}"
     if request.headers.get("x-requested-with") == "fetch":
         return {"url": url}
