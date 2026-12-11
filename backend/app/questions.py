@@ -31,6 +31,7 @@ CATALOGUE: tuple[Question, ...] = (
     Question("WSTRESS", "Vízhiányos (vízstresszes) területen működik a cég?", "VSME B6: ha igen, a vízfogyasztást is közölni kell.", "bool", "Kiegészítő (nem kötelező)"),
     Question("CERTS", "Milyen egyéb tanúsítványaik vannak (pl. ISO 9001, IFS)?", "VSME B1. Szabad szöveg, üresen is hagyható.", "text", "Kiegészítő (nem kötelező)"),
     Question("PLANS", "Milyen fenntarthatósági lépéseket terveznek a következő években?", "VSME B2. Szabad szöveg, üresen is hagyható.", "text", "Kiegészítő (nem kötelező)"),
+    Question("ZOLDARAM", "A villamosenergia-számlák zöldáramot (származási garanciával igazolt megújuló villamos energiát) említenek. 2025-ben hány kWh volt ilyen?", "A származási garanciáról szóló igazolás vagy a szerződés szerint. Ha az egész vásárolt áram zöld volt, írja be a teljes éves kWh-t; ha egyáltalán nem, írjon 0-t.", "int", "Energia"),
     Question("T01", "Mekkora a telephely(ek) teljes területe (m²)?", "Csak akkor kérdezzük, ha a cégadatokból nem derül ki.", "int", "Telephely"),
     Question("T02", "Ebből mekkora a beépített vagy burkolt terület (m²)?", "Épületek, utak, parkolók, betonozott udvar.", "int", "Telephely"),
 )

@@ -114,6 +114,15 @@ def parse_invoice(path: str, pages: list[str], doc_type: str, extractor: str = "
     conversion: str | None = None
 
     if doc_type == "electricity_invoice":
+        # Guarantee-of-origin (zöldáram) wording: counts as renewable per the methodology.
+        green = [l for _, l in lines if re.search(r"származási\s+garanci|zöld\s*áram|megújuló\s+(forrás|energi)", l, re.I)]
+        if green:
+            base["green_mention"] = green[0][:200]
+            for l in green:
+                m = re.search(r"([\d][\d \u00a0.]*(?:,\d+)?)\s*kWh", l)
+                if m and re.search(r"garanci", l, re.I):
+                    base["go_kwh"] = parse_hu_number(m.group(1))
+                    break
         v = _find(kv, "Helyes mennyiség", "Elszámolt fogyasztás", "Elszámolt mennyiség", "Fogyasztás")
         if v:
             page_no = v[0]

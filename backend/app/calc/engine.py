@@ -239,10 +239,22 @@ def run(records: list[Record], profile: dict, answers: dict[str, Any], fs: Facto
     put("E06", E["E06"], f"Σ benzin (l) × {f_p.kwh} kWh/l ÷ 1000", fuel_in["petrol"], factors=[{"key": "benzin", "kwh": str(f_p.kwh)}])
     put("E07", E["E07"], f"(LPG l × {f_ll.kwh} + LPG kg × {f_lk.kwh}) ÷ 1000", lpg_in + fuel_in["lpg"])
     e08 = sum(E.values(), D0)
-    renew_grid = Decimal(str(answers.get("go_renewable_kwh", 0) or 0))
+    # Purchased renewable electricity with guarantee of origin (methodology: counts as renewable).
+    el_recs = [r for r in records if r.kind == "electricity_invoice" and r.status != "rejected"]
+    green_docs = sorted({r.document for r in el_recs if r.get("green_mention")})
+    go_in: list[dict] = []
+    if "ZOLDARAM" in answers:
+        renew_grid = Decimal(str(answers["ZOLDARAM"] or 0))
+        go_in = [{"document": "hiánypótló párbeszéd", "source_text": f"ZOLDARAM: {answers['ZOLDARAM']} kWh"}]
+    elif green_docs and all(r.get("go_kwh") is not None for r in el_recs if r.get("green_mention")):
+        renew_grid = sum((Decimal(str(r.get("go_kwh"))) for r in el_recs if r.get("green_mention")), D0)
+        go_in = [_inp(r, r.get("go_kwh"), "kWh") for r in el_recs if r.get("green_mention")]
+    else:
+        renew_grid = Decimal(str(answers.get("go_renewable_kwh", 0) or 0))
     e09 = E["E02"] + renew_grid / 1000
     put("E08", e08, "E01 + E02 + E03 + E04 + E05 + E06 + E07")
-    put("E09", e09, "E02 + származási garanciával igazolt megújuló villamos energia")
+    put("E09", e09, "E02 + származási garanciával igazolt megújuló villamos energia", solar_in + go_in,
+        status="needs_review" if green_docs and not go_in else "validated")
     put("E10", e08 - e09, "E08 − E09")
     put("E11", (e09 / e08 * 100) if e08 else D0, "E09 ÷ E08 × 100")
 
@@ -366,6 +378,8 @@ def run(records: list[Record], profile: dict, answers: dict[str, Any], fs: Facto
 
     # ---- manual answers (missing-data dialogue)
     questions: list[str] = list(missing_site)
+    if green_docs and not go_in:
+        questions.append("ZOLDARAM")
     for fid in ("T03", "C01", "C02", "P01", "P02", "P03", "P04", "P05", "P06"):
         if fid in answers:
             v = answers[fid]
