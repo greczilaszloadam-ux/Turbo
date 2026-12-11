@@ -74,3 +74,19 @@ def test_user_guide_download():
     r = TestClient(app).get("/utmutato.pdf")
     assert r.status_code == 200
     assert r.content.startswith(b"%PDF") or "Használati útmutató" in r.text
+
+
+def test_delete_company(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.web import store
+    from app.web.main import app
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    ws = store.create_workspace("Törlendő Kft.", "99")
+    c = TestClient(app)
+    assert "Törlendő Kft." in c.get("/").text
+    r = c.post(f"/c/{ws.id}/torles", follow_redirects=False)
+    assert r.status_code == 303
+    assert not ws.root.exists()
+    assert "Törlendő Kft." not in c.get("/").text
+    assert c.post(f"/c/{ws.id}/torles").status_code == 404
+    assert c.post("/c/..%2F..%2Fetc/torles").status_code == 404

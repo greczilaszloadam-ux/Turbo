@@ -20,7 +20,7 @@ from ..llm import provider_info
 from ..questionnaire.fill import fill, load_template
 from ..questions import BY_KEY, CATALOGUE, OPTIONAL, parse_answer
 from ..reports.vsme import ORIGIN_HU, SECTIONS, STATUS_HU, build_context, fmt_value, pdf_available, render_html, render_pdf
-from .store import create_workspace, get_workspace, list_workspaces, now
+from .store import create_workspace, get_workspace, list_workspaces, now, delete_workspace
 
 app = FastAPI(title="ESG-jelentés asszisztens KKV-knak")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -341,6 +341,15 @@ def api_indicators(wid: str):
     ws = _ws(wid)
     eff = ws.effective(ws.result())
     return {fid: {"value": str(r.value), "origin": r.origin, "status": r.status, "formula": r.formula, "inputs": r.inputs, "factors": r.factors} for fid, r in eff.items()}
+
+
+@app.post("/c/{wid}/torles")
+def delete_company(wid: str):
+    try:
+        delete_workspace(wid)
+    except KeyError:
+        raise HTTPException(404, "Nincs ilyen cég")
+    return RedirectResponse("/?torolve=1", status_code=303)
 
 
 @app.get("/utmutato.pdf")

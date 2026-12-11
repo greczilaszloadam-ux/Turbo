@@ -192,6 +192,14 @@ def list_workspaces() -> list[dict[str, Any]]:
     return out
 
 
+def delete_workspace(wid: str) -> None:
+    """Remove a company's workspace (uploaded documents, answers, log) for good."""
+    ws = get_workspace(wid)
+    with _lock:
+        _cache.pop(ws.id, None)
+    shutil.rmtree(ws.root)
+
+
 def get_workspace(wid: str) -> Workspace:
     if not re.fullmatch(r"[0-9a-f]{12}", wid):
         raise KeyError(wid)
