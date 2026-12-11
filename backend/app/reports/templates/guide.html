@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><title>Használati útmutató – ESG-jelentés asszisztens</title>
+<style>
+@page { size: A4; margin: 18mm 18mm 20mm; @bottom-center { content: "ESG-jelentés asszisztens · Használati útmutató · " counter(page) ". oldal"; font-size: 8pt; color: #666; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #1a1a1a; line-height: 1.4; }
+h1 { font-size: 20pt; margin: 0 0 4pt; color: #0f766e; } h2 { font-size: 13pt; margin: 16pt 0 6pt; color: #0f766e; border-bottom: 1px solid #99d5cf; padding-bottom: 2pt; }
+h3 { font-size: 11pt; margin: 10pt 0 4pt; }
+.muted { color: #555; } .box { border: 1px solid #99d5cf; background: #effaf8; padding: 8pt; margin: 8pt 0; }
+.warn { border-color: #d4a72c; background: #fff8c5; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0; } th, td { border-bottom: 1px solid #e5e5e5; padding: 4pt; text-align: left; vertical-align: top; }
+th { background: #eef6f5; font-size: 9pt; } .k { white-space: nowrap; font-weight: bold; width: 26%; }
+ol li, ul li { margin-bottom: 3pt; }
+</style></head><body>
+<h1>Használati útmutató</h1>
+<div class="muted">ESG-jelentés asszisztens · VSME alapmodul, beszállítói kérdőív, MKIK gépi fájl · tárgyév: 2025</div>
+
+<div class="box"><b>Mire jó?</b> Feltölti a cég 2025-ös számláit és nyilvántartásait, az eszköz pedig kiolvassa belőlük az adatokat, kiszámolja a VSME alapmodul 54 mutatóját, rákérdez arra, ami a dokumentumokból nem derül ki, és elkészíti a fenntarthatósági jelentést, a beszállítói kérdőívet és a gépi beadandó fájlt. Minden szám mellett látja, melyik dokumentumból és milyen képlettel jött. ESG-szakértelem nem kell hozzá.</div>
+
+<h2>1. Indítás</h2>
+<table>
+<tr><td class="k">Windows</td><td>Kattintson duplán a <b>run_windows.bat</b> fájlra. Első indításkor telepíti a szükséges csomagokat (néhány perc), majd megnyitja a böngészőt a <b>http://localhost:8000</b> címen. A parancsablakot hagyja nyitva, amíg dolgozik.</td></tr>
+<tr><td class="k">Docker</td><td>A program mappájában: <b>docker compose up --build</b>, majd böngészőben: http://localhost:8000.</td></tr>
+<tr><td class="k">Szkennelt dokumentumok</td><td>A képként beolvasott számlákhoz a Tesseract szövegfelismerő kell (Windowson a UB Mannheim telepítő). A magyar nyelvi adat a programmal együtt érkezik.</td></tr>
+</table>
+
+<h2>2. A munka menete röviden</h2>
+<ol>
+<li><b>Feltöltés:</b> húzza be a cég mappáját.</li>
+<li><b>Kérdések:</b> válaszoljon arra, ami a dokumentumokból nem derül ki.</li>
+<li><b>Ellenőrzés:</b> nézze meg a piros és sárga jelzésű eltéréseket.</li>
+<li><b>Letöltés:</b> a Jelentések fülön töltse le a PDF-et, a kérdőívet és a gépi fájlt.</li>
+</ol>
+<p>A kiszámított értékekhez nem kell külön jóváhagyás. Minden lépés naplózódik.</p>
+
+<h2>3. Feltöltés</h2>
+<ul>
+<li>A kezdőlapon <b>húzza a cég teljes mappáját</b> a szaggatott keretbe (almappákkal együtt), vagy kattintson a keretre és válassza ki a mappát. ZIP-fájl is jó.</li>
+<li>Elfogadott fájlok: PDF, JPG, PNG, XLSX, valamint a cégadatokat tartalmazó JSON. Egy fájl legfeljebb 20 MB lehet. A nem odaillő fájlokat a program kihagyja, és jelzi.</li>
+<li>A cég nevét a cégadatokból automatikusan kitölti; a „Beállítások” alatt felülírhatja, és itt adható meg a gépi azonosító (pl. <b>04</b>) is.</li>
+<li>A <i>tulajdonosi_valaszok.md</i> fájlt a program szándékosan nem olvassa be: ezekre a kérdésekre Önnek kell válaszolnia (lásd 4. pont).</li>
+<li>A feldolgozás néhány másodperc, szkennelt dokumentumnál fél–egy perc is lehet.</li>
+</ul>
+
+<h2>4. Kérdések (Kérdések fül)</h2>
+<p>Amit a dokumentumokból nem lehet kiolvasni (pl. van-e írásos környezetvédelmi szabályzat, a telephely területe, voltak-e korrupciós ügyek), azt a program kérdésként teszi fel. A fülön lévő szám mutatja, hány kérdés vár válaszra.</p>
+<ul>
+<li>Válaszoljon egyszerűen: igen/nem, illetve számmal (tizedesvessző is jó).</li>
+<li>Mentés után a mutatók azonnal újraszámolódnak.</li>
+<li>Amíg egy kötelező kérdés nyitott, az érintett mutató „Hiányzik” állapotú marad: a program nem talál ki adatot.</li>
+</ul>
+
+<h2>5. Áttekintés és mutatók</h2>
+<ul>
+<li><b>Áttekintés:</b> a lépések állapota és a legfontosabb számok (energia, Scope 1+2 kibocsátás, megújuló arány, víz, hulladék, létszám).</li>
+<li><b>Mutatók:</b> mind az 54 mutató a VSME alapmodul szerkezetében. <b>Kattintson bármelyik számra:</b> megmutatjuk a képletet, a használt tényezőket és azokat a dokumentumsorokat, amelyekből az érték jött. A dokumentum neve kattintható, megnyílik az eredeti.</li>
+<li>Ha egy értéket kézzel kell javítani, a mutató oldalán indoklással teheti meg. A javítás a naplóba kerül, és bármikor visszavonható; az eredeti számított érték megmarad.</li>
+<li><b>Dokumentumok:</b> minden feltöltött fájl, a felismert típusa és a kiolvasott sorok száma.</li>
+</ul>
+
+<h2>6. Eltérések (Eltérések fül)</h2>
+<p>A program a dokumentumok tipikus buktatóit magától felismeri. Mindegyiknél leírja, <b>mit talált, mit jelent, mit csinált vele, és mi a teendő</b>.</p>
+<table>
+<tr><th style="width:26%">Jelzés</th><th>Jelentése</th></tr>
+<tr><td class="k">Piros: teendő van</td><td>Önnek kell lépnie, pl. hiányzó számlát pótolni, vagy minimálbér alatti bért ellenőrizni.</td></tr>
+<tr><td class="k">Sárga: érdemes megnézni</td><td>A program kezelte, de érdemes rápillantani, pl. szokatlanul magas havi fogyasztás vagy szkennelt dokumentum.</td></tr>
+<tr><td class="k">Zöld: rendezve</td><td>Nincs teendő, pl. helyesbítő számla, évhatáron átnyúló számla vagy MJ/GJ-mértékegység átváltása.</td></tr>
+</table>
+<p>Példák a felismert esetekre: hiányzó számla (a mérőállásokból pótolva), helyesbítő számla, év közben eladott jármű, nem üzemanyag tétel a tankolási kivonaton (pl. AdBlue), eltérő mértékegységek, szkennelt kivonat. A szkennelt kivonat bizonytalanul beolvasott sorai az oldal alján külön listában szerepelnek.</p>
+
+<h2>7. Javaslatok és tanácsadói nézet</h2>
+<ul>
+<li><b>Javaslatok:</b> fejlesztési ötletek a kiszámított mutatók alapján. Mindegyik mellett ott van, melyik szám váltotta ki (pl. „megújuló arány 0,0 % (E11)”). Általános irányok, nem szakértői tanácsadás; megtakarítást nem becsülünk.</li>
+<li><b>Tanácsadói nézet:</b> a kezdőlapon minden feldolgozott cég egy táblában látszik, a fő számokkal és a nyitott teendőkkel. Így egy tanácsadó több ügyfelet is kezelhet.</li>
+</ul>
+
+<h2>8. Letöltések (Jelentések fül)</h2>
+<table>
+<tr><td class="k">VSME-jelentés (PDF)</td><td>A fenntarthatósági jelentés a VSME alapmodul (B1–B11) szerkezetében, a forrásokkal, az eltérésekkel és a módszertannal.</td></tr>
+<tr><td class="k">Beszállítói kérdőív (PDF, Excel)</td><td>A beszállítói ESG-kérdőív (a verseny egyszerűsített K01–K22 változata), a mutatókból kitöltve.</td></tr>
+<tr><td class="k">Gépi fájl (JSON, CSV)</td><td>Az MKIK-ESG-2026 formátumú beadandó: mind az 54 mező, a felismert eltérések kódjai és mezőnként a forrás.</td></tr>
+</table>
+<p>A Napló fülön minden feltöltés, válasz, javítás és letöltés időrendben látható.</p>
+
+<h2>9. Adatvédelem és mesterséges intelligencia</h2>
+<ul>
+<li>A program <b>teljesen a saját gépén fut</b>; alapbeállításban egyetlen dokumentum sem hagyja el a gépet.</li>
+<li>Minden számot determinisztikus számítómotor állít elő, rögzített tényezőfájlból. <b>Nyelvi modell nem számol</b>, és nem ad tényezőt.</li>
+<li>Nyelvi modell opcionálisan beköthető (helyi Ollama, EU-s vagy más szolgáltató); csak javaslatot tehet a dokumentumok értelmezésére. Ha adat külső szolgáltatóhoz kerülne, ezt a felület tetején egy figyelmeztető sáv mindig jelzi.</li>
+</ul>
+
+<h2>10. Ha valami nem működik</h2>
+<table>
+<tr><td class="k">Nem nyílik meg az oldal</td><td>Ellenőrizze, hogy a run_windows.bat ablaka nyitva van-e, és nincs-e benne hibaüzenet. Indítsa újra.</td></tr>
+<tr><td class="k">Szkennelt számla nem olvasható</td><td>Telepítse a Tesseractet (1. pont), majd töltse fel újra a dokumentumot.</td></tr>
+<tr><td class="k">Hiányzik egy mutató</td><td>Nézze meg a Kérdések fület és a piros jelzésű eltéréseket: többnyire egy válasz vagy egy hiányzó dokumentum pótolja.</td></tr>
+<tr><td class="k">Régi kinézet frissítés után</td><td>Frissítse a böngészőt a Ctrl+F5 billentyűkkel.</td></tr>
+</table>
+
+<div class="box warn"><b>Fontos tudnivalók.</b> Az eszköz mesterséges intelligenciát is alkalmazó szoftver. Kimenete <b>nem szakértői tanácsadás</b>, nem hitelesített, és nem független könyvvizsgálói bizonyossággal alátámasztott; nem állítja, hogy a cég bármely jogszabálynak megfelel. A VSME (Bizottsági ajánlás (EU) 2025/1710) önkéntes szabvány. Az emissziós tényezők a verseny egységes konvenciói, nem hivatalos nemzeti értékek. A program csak a kiadott, kitalált adatokkal készült és lett kipróbálva.</div>
+</body></html>

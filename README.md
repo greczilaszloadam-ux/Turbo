@@ -28,6 +28,8 @@ python vendor/ellenorzo.py kimenet.json          # hivatalos formátum-ellenőrz
 ```
 `valaszok.json` példa: `{"T03": false, "C01": 0, "C02": 0, "P01": true, "P02": false, "P03": true, "P04": true, "P05": false, "P06": false}`
 
+**Használati útmutató:** [docs/HASZNALATI_UTMUTATO.pdf](docs/HASZNALATI_UTMUTATO.pdf), az appban a fejlécben is letölthető.
+
 ## Bónuszfunkciók
 
 - **Fejlesztési javaslatok** (💡 Javaslatok fül): szabályalapú, determinisztikus ötletek; mindegyik megmutatja, melyik mutató váltotta ki (pl. „megújuló arány 0,0 % (E11)”). Megtakarítást nem becsül, pályázatot nem talál ki.

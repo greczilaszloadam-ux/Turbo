@@ -66,3 +66,11 @@ def test_folder_drop_with_relative_paths(client):
     assert ws.state()["name"] == "Precízfém Kft."
     assert (ws.docs / "szamlak").is_dir()
     assert ws.result().output.results["E02"].value > 0
+
+
+def test_user_guide_download():
+    from fastapi.testclient import TestClient
+    from app.web.main import app
+    r = TestClient(app).get("/utmutato.pdf")
+    assert r.status_code == 200
+    assert r.content.startswith(b"%PDF") or "Használati útmutató" in r.text

@@ -343,6 +343,15 @@ def api_indicators(wid: str):
     return {fid: {"value": str(r.value), "origin": r.origin, "status": r.status, "formula": r.formula, "inputs": r.inputs, "factors": r.factors} for fid, r in eff.items()}
 
 
+@app.get("/utmutato.pdf")
+def user_guide():
+    """Downloadable Hungarian user guide."""
+    if pdf_available():
+        return Response(render_pdf("guide.html", {}), media_type="application/pdf",
+                        headers={"Content-Disposition": 'attachment; filename="hasznalati_utmutato.pdf"'})
+    return HTMLResponse(render_html("guide.html", {}))
+
+
 @app.get("/healthz")
 def health():
     return {"ok": True}
