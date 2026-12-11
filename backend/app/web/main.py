@@ -16,7 +16,7 @@ from ..export.mkik import SubmissionError, to_csv, to_json
 from ..llm import provider_info
 from ..questionnaire.fill import fill, load_template
 from ..questions import BY_KEY, CATALOGUE, OPTIONAL, parse_answer
-from ..reports.vsme import ORIGIN_HU, SECTIONS, STATUS_HU, build_context, fmt_value, render_pdf
+from ..reports.vsme import ORIGIN_HU, SECTIONS, STATUS_HU, build_context, fmt_value, pdf_available, render_html, render_pdf
 from .store import create_workspace, get_workspace, list_workspaces, now
 
 app = FastAPI(title="ESG-jelentés asszisztens KKV-knak")
@@ -251,6 +251,8 @@ def _report_ctx(ws):
 def export_vsme(wid: str):
     ws = _ws(wid)
     _, _, st, ctx = _report_ctx(ws)
+    if not pdf_available():  # print-ready HTML (Ctrl+P → PDF) when WeasyPrint cannot load
+        return HTMLResponse(render_html("vsme_report.html", ctx))
     pdf = render_pdf("vsme_report.html", ctx)
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="VSME_jelentes_{st["ceg"]}.pdf"'})
 
@@ -259,6 +261,8 @@ def export_vsme(wid: str):
 def export_q_pdf(wid: str):
     ws = _ws(wid)
     _, _, st, ctx = _report_ctx(ws)
+    if not pdf_available():  # print-ready HTML (Ctrl+P → PDF) when WeasyPrint cannot load
+        return HTMLResponse(render_html("questionnaire.html", ctx))
     pdf = render_pdf("questionnaire.html", ctx)
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="ESG_kerdoiv_{st["ceg"]}.pdf"'})
 

@@ -64,6 +64,14 @@ def render_html(template: str, ctx: dict[str, Any]) -> str:
     return env.get_template(template).render(**ctx)
 
 
+def pdf_available() -> bool:
+    try:
+        import weasyprint  # noqa: F401
+        return True
+    except Exception:  # missing GTK/Pango on Windows without Docker
+        return False
+
+
 def render_pdf(template: str, ctx: dict[str, Any]) -> bytes:
     from weasyprint import HTML
 

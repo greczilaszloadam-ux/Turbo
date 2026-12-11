@@ -10,6 +10,8 @@ Magyar nyelvű webalkalmazás, amely egy kisvállalkozás számláiból és nyil
 docker compose up --build
 # majd: http://localhost:8000
 ```
+**Docker nélkül (Windows):** telepítsd a Pythont (python.org, „Add to PATH”), majd kattints duplán a `run_windows.bat` fájlra. Szkennelt dokumentumokhoz Tesseract kell magyar nyelvvel (UB Mannheim telepítő); ha a WeasyPrint nem tölthető be, a jelentés nyomtatható HTML-ként nyílik meg (Ctrl+P → PDF).
+
 Helyi nyílt nyelvi modellel (opcionális): `LLM_PROVIDER=ollama LLM_MODEL=llama3.1 docker compose --profile llm up --build`
 
 ## Használat

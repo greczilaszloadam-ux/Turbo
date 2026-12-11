@@ -22,7 +22,15 @@ _FIX = str.maketrans({"O": "0", "o": "0", "I": "1", "L": "1", "l": "1", "|": "1"
 
 
 def ocr_image(path: Path) -> str:
+    import os
+    import shutil
+
     import pytesseract
+
+    if not shutil.which("tesseract"):
+        win = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.path.exists(win):
+            pytesseract.pytesseract.tesseract_cmd = win
     from PIL import Image, ImageOps
 
     im = Image.open(path)
