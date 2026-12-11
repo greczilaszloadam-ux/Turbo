@@ -212,7 +212,8 @@ def fetch_models(eid: str, timeout: float = 8) -> list[str]:
     ids = [str(m.get("id", "")) for m in raw.get("data", raw.get("models", [])) if isinstance(m, dict)]
     ids = [i.removeprefix("models/") for i in ids if i]
     if eid == "openai":  # the list also holds audio, embedding and image models
-        ids = [i for i in ids if i.startswith(("gpt-", "o")) and not any(x in i for x in ("audio", "realtime", "tts", "transcribe", "embedding", "image", "search"))]
+        ids = [i for i in ids if re.match(r"^(gpt-|o\d)", i)
+               and not any(x in i for x in ("audio", "realtime", "tts", "transcribe", "embedding", "image", "search", "moderation"))]
     if eid == "gemini":
         ids = [i for i in ids if i.startswith("gemini") and "embedding" not in i]
     return sorted(set(ids), key=lambda i: (not i.startswith(("gpt-", "claude-", "gemini-")), [-ord(ch) for ch in i]))

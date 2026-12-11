@@ -200,3 +200,16 @@ def test_model_picker(tmp_path, monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", boom)
     r = c.get("/beallitasok/motor/openai/modellek").json()
     assert r["source"] == "fallback" and r["models"] == []
+
+
+def test_openai_live_list_drops_non_chat_models(tmp_path, monkeypatch):
+    import io, json, urllib.request
+    from app.web import settings as us
+    monkeypatch.setattr(us, "FILE", tmp_path / "settings.json")
+    us.save_engine("openai", key="k")
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    ids = ["gpt-6-luna", "o9", "omni-moderation-latest", "text-embedding-3-large", "gpt-4o-audio-preview", "dall-e-3"]
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: R(json.dumps({"data": [{"id": i} for i in ids]}).encode()))
+    assert us.fetch_models("openai") == ["gpt-6-luna", "o9"]
