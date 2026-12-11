@@ -38,7 +38,12 @@ def ocr_image(path: Path) -> str:
     if g.width < 1600:
         g = g.resize((g.width * 2, g.height * 2), Image.LANCZOS)
     g = g.point(lambda x: 255 if x > 150 else 0)
-    return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
+    try:
+        return pytesseract.image_to_string(g, lang="hun", config="--psm 6")
+    except pytesseract.TesseractError:
+        # Hungarian model missing: digits, dates and plates still read correctly with 'eng';
+        # rows are cross-checked (qty × price = amount) anyway.
+        return pytesseract.image_to_string(g, lang="eng", config="--psm 6")
 
 
 def _digits(tok: str) -> str:
